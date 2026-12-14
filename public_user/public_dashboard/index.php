@@ -4,15 +4,16 @@ $cartCount = array_sum($_SESSION['cart'] ?? []);
 
 // Public dashboard 
 $member   = '../../registered_member';
-$assets   = $member . '/dashboard/assets';
-$menuPage = $member . '/browse/browse_menu.php';
-$cartPage = $member . '/cart/cart.php';
+$assets   = $member . '/assets';
+$menuPage = $member . '/browse_menu.php';
+$cartPage = $member . '/cart.php';
 
 $drinks = [
     ['Iced Spanish Latte', 'Espresso · Sweet & creamy', '12.90', 'spanish_latte.png'],
     ['Iced Americano', 'Espresso · Bold & black', '8.90', 'americano.png'],
     ['Iced Matcha Latte', 'Matcha · Smooth & earthy', '13.90', 'matcha_latte.png'],
 ];
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -26,7 +27,7 @@ $drinks = [
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="<?= $member ?>/dashboard/style.css">
+  <link rel="stylesheet" href="<?= $member ?>/style.css">
 </head>
 
 <body>
