@@ -134,7 +134,18 @@ if (chartCanvas && typeof Chart !== "undefined") {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          displayColors: false,
+          callbacks: {
+            label: function (context) {
+              const value = Number(context.parsed.y || 0).toFixed(2);
+              return `Sales Revenue: RM ${value}`;
+            }
+          }
+        }
+      },
       scales: { y: { beginAtZero: true } }
     }
   });
