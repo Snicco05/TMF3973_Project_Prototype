@@ -52,7 +52,7 @@ $drinks = [
           <span class="nav-icon">♨</span>Browse Menu
         </a>
         <a class="nav-link" href="<?= $cartPage ?>">
-          <span class="nav-icon">🛒</span>My Cart (<?= $cartCount ?>)
+          <span class="nav-icon">🛒</span>My Cart (<span id="navCartCount">0</span>)
         </a>
       </nav>
 
@@ -70,8 +70,8 @@ $drinks = [
         </div>
 
         <div class="topbar-actions">
-          <a class="secondary-button" href="../login.php">Login</a>
-          <a class="primary-button" href="../register.php">Register</a>
+          <a class="secondary-button" href="../login/login.php">Login</a>
+          <a class="primary-button" href="../register/register.php">Register</a>
         </div>
       </header>
 
@@ -125,5 +125,10 @@ $drinks = [
 
     </main>
   </div>
+  <script>
+  const cart = JSON.parse(localStorage.getItem("zusCart")) || [];
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  document.getElementById("navCartCount").textContent = totalItems;
+  </script>
 </body>
 </html>

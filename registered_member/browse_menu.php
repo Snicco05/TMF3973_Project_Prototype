@@ -56,7 +56,7 @@ $products = [
         <a class="nav-link" href="member_dashboard.php#transactions">My Transactions</a> <!-- Clicking My Transaction will jumps directly to the transaction section in member_dashboard.php -->
         <a class="nav-link" href="member_dashboard.php#profile">My Profile</a> <!-- Clicking My Profile will jumps directly to the profile section in member_dashboard.php -->
       </nav>
-      <a class="logout-link" href="#logout">Logout</a>
+      <a class="logout-link" href="../public_user/login/login.php">Logout</a>
     </aside>
 
     <!-- Main Content -->
