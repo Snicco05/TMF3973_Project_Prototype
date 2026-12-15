@@ -1,6 +1,16 @@
 <?php
 session_start();
 
+// Stop the browser keeping a copy, so Back can't show the page after logout
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+
+// Block anyone who has logged out
+if (!empty($_SESSION['logged_out'])) {
+    header('Location: ../public_user/login/login.php');
+    exit;
+}
+
 $adminName = $_SESSION['username'] ?? 'Admin';
 $safeAdminName = htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8');
 $avatarInitial = strtoupper(substr($adminName, 0, 1));
@@ -13,11 +23,17 @@ $members = [
     ['id' => 103, 'name' => 'Nurul Izz', 'email' => 'izzah99@gmail.com', 'joined' => '2026-12-04', 'orders' => 11],
 ];
 
-$products = [
-    ['id' => 1, 'name' => 'Iced Spanish Latte', 'category' => 'Coffee', 'price' => 12.90],
-    ['id' => 2, 'name' => 'Iced Americano', 'category' => 'Coffee', 'price' => 8.90],
-    ['id' => 3, 'name' => 'Iced Matcha Latte', 'category' => 'Matcha', 'price' => 13.90],
-];
+$products = [];
+try {
+    $pdo = new PDO(
+        'mysql:host=localhost;dbname=zus_coffee;charset=utf8mb4',
+        'root', '',
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
+    );
+    $products = $pdo->query('SELECT id, name, category, price FROM products ORDER BY id')->fetchAll();
+} catch (PDOException $e) {
+    $products = [];
+}
 
 $transactions = [
     ['id' => 'ZUS-1048', 'member' => 'Hain Hanah', 'date' => '2026-12-14', 'items' => '2x Iced Spanish Latte', 'total' => 25.80, 'period' => 'daily'],
@@ -154,7 +170,7 @@ $transactions = [
       </nav>
 
       <!-- click "Logout" will redirect to the login page -->
-      <a class="logout-link" href="../public_user/login/login.php"><span class="nav-icon">⇥</span>Logout</a>
+      <a class="logout-link" href="logout.php"><span class="nav-icon">⇥</span>Logout</a>
     </aside>
 
     <!-- Main Admin Content -->
@@ -272,11 +288,11 @@ $transactions = [
             <select id="prodCategory" required>
               <option value="Coffee">Coffee</option>
               <option value="Matcha">Matcha</option>
-              <option value="Frappe">Coconut</option>
-              <option value="Frappe">Pistachio</option>
-              <option value="Frappe">Mango</option>
-              <option value="Frappe">Tea</option>
-              <option value="Frappe">Chocolate</option>
+              <option value="Coconut">Coconut</option>
+              <option value="Pistachio">Pistachio</option>
+              <option value="Mango">Mango</option>
+              <option value="Tea">Tea</option>
+              <option value="Chocolate">Chocolate</option>
             </select>
             <input type="number" id="prodPrice" step="0.10" min="1" placeholder="Price (RM)" required>
             <button type="submit" class="secondary-button" id="saveProdBtn">+ Add Product</button>
