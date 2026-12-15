@@ -4,6 +4,7 @@ const tabViews = document.querySelectorAll(".tab-view");
 const pageTitle = document.getElementById("pageTitle");
 const pageSubtitle = document.getElementById("pageSubtitle");
 
+//dynamic header text mapped to each sidebar section id
 const viewTitles = {
   "view-overview": ["Admin Dashboard", "Monitor your store performance at a glance."],
   "view-analytics": ["Sales & Reports", "View daily, weekly, and monthly revenue analytics."],
@@ -15,118 +16,61 @@ let salesChart = null;
 
 navLinks.forEach(link => {
   link.addEventListener("click", (e) => {
-    e.preventDefault();
+    e.preventDefault(); //prevent # anchor jump
     const targetId = link.dataset.target;
 
+    //highlight only the clicked sidebar link
     navLinks.forEach(item => item.classList.remove("active"));
     link.classList.add("active");
 
+    //show only the corresponding tab view
     tabViews.forEach(view => {
       view.classList.toggle("active-view", view.id === targetId);
     });
 
+    //update the top greeting title and subtitle
     if (viewTitles[targetId]) {
       pageTitle.textContent = viewTitles[targetId][0];
       pageSubtitle.textContent = viewTitles[targetId][1];
     }
 
+    //recalculate chart size when switching to analytics view (if chart exists)
     if (targetId === "view-analytics" && salesChart) {
       salesChart.resize();
     }
   });
 });
 
-// 2. PRODUCT CRUD (create, read, update, delete) for admin dashboard
-const productForm = document.getElementById("productForm");
+// 2. EDIT BUTTON PRE-FILL (Submits normally to admin_process.php)
 const productTableBody = document.querySelector("#productTable tbody");
-const saveProdBtn = document.getElementById("saveProdBtn");
-let editingRow = null;
-
-if (productForm && productTableBody) {
-  productForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-
-    const name = document.getElementById("prodName").value.trim();
-    const category = document.getElementById("prodCategory").value;
-    const priceVal = parseFloat(document.getElementById("prodPrice").value);
-
-    if (!name || isNaN(priceVal)) return;
-    const formattedPrice = priceVal.toFixed(2);
-
-    if (editingRow) {
-      editingRow.cells[1].innerHTML = `<strong>${name}</strong>`;
-      editingRow.cells[2].textContent = category;
-      editingRow.cells[3].textContent = `RM ${formattedPrice}`;
-      editingRow = null;
-      saveProdBtn.textContent = "+ Add Product";
-    } else {
-      const nextId = productTableBody.rows.length + 1;
-      const row = productTableBody.insertRow();
-      row.innerHTML = `
-        <td>${nextId}</td>
-        <td><strong>${name}</strong></td>
-        <td>${category}</td>
-        <td>RM ${formattedPrice}</td>
-        <td class="no-print">
-          <button type="button" class="btn-edit">Edit</button>
-          <button type="button" class="btn-delete">Delete</button>
-        </td>
-      `;
-    }
-
-    productForm.reset();
-  });
-
+if (productTableBody) {
   productTableBody.addEventListener("click", (e) => {
+    if (!e.target.classList.contains("btn-edit")) return;
     const row = e.target.closest("tr");
     if (!row) return;
 
-    if (e.target.classList.contains("btn-delete")) {
-      if (confirm("Remove this drink from the menu?")) {
-        row.remove();
-      }
-    } else if (e.target.classList.contains("btn-edit")) {
-      editingRow = row;
-      document.getElementById("prodName").value = row.cells[1].textContent.trim();
-      document.getElementById("prodCategory").value = row.cells[2].textContent.trim();
-      document.getElementById("prodPrice").value = row.cells[3].textContent.replace("RM ", "").trim();
-      saveProdBtn.textContent = "Update Product";
-      document.getElementById("prodName").focus();
-    }
+    //switch form mode from create to update and populate inputs from row data -> attributes
+    document.getElementById("formAction").value = "update";
+    document.getElementById("editProdId").value = row.dataset.id;
+    document.getElementById("prodName").value = row.dataset.name;
+    document.getElementById("prodCategory").value = row.dataset.category;
+    document.getElementById("prodDesc").value = row.dataset.desc;
+    document.getElementById("prodPrice").value = row.dataset.price;
+    document.getElementById("saveProdBtn").textContent = "Update Product";
+    document.getElementById("prodName").focus();
   });
 }
 
-// 3. CHART.JS ANALYTICS
-const analyticsData = {
-  daily: {
-    labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-    totals: [145.50, 198.00, 176.20, 210.40, 265.80, 230.10, 194.50],
-    revenue: "RM 1,420.50",
-    orders: "112"
-  },
-  weekly: {
-    labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
-    totals: [1280.00, 1540.50, 1420.50, 1790.20],
-    revenue: "RM 6,031.20",
-    orders: "468"
-  },
-  monthly: {
-    labels: ["Aug", "Sep", "Oct", "Nov", "Dec"],
-    totals: [4850.00, 5320.40, 5890.00, 6120.80, 6450.50],
-    revenue: "RM 28,631.70",
-    orders: "2,240"
-  }
-};
-
+// 3. CHART.JS DYNAMIC ANALYTICS FROM MYSQL
 const chartCanvas = document.getElementById("salesChart");
 if (chartCanvas && typeof Chart !== "undefined") {
   salesChart = new Chart(chartCanvas.getContext("2d"), {
     type: "bar",
     data: {
-      labels: analyticsData.daily.labels,
+      labels: ["Loading..."],
       datasets: [{
         label: "Sales Revenue (RM)",
-        data: analyticsData.daily.totals,
+        data: [0],
         backgroundColor: "#101c38",
         borderRadius: 8
       }]
@@ -139,6 +83,7 @@ if (chartCanvas && typeof Chart !== "undefined") {
         tooltip: {
           displayColors: false,
           callbacks: {
+            //format hover tooltip as RM currency
             label: function (context) {
               const value = Number(context.parsed.y || 0).toFixed(2);
               return `Sales Revenue: RM ${value}`;
@@ -149,24 +94,40 @@ if (chartCanvas && typeof Chart !== "undefined") {
       scales: { y: { beginAtZero: true } }
     }
   });
+
+  //load initial daily revenue data from mysql on page load
+  loadAnalytics("daily");
 }
 
-const periodFilter = document.getElementById("periodFilter");
-if (periodFilter) {
-  periodFilter.addEventListener("change", (e) => {
-    const dataset = analyticsData[e.target.value];
-    document.getElementById("kpiRevenue").textContent = dataset.revenue;
-    document.getElementById("kpiOrders").textContent = dataset.orders;
+async function loadAnalytics(period) {
+  try {
+    const res = await fetch(`admin_process.php?action=analytics&period=${encodeURIComponent(period)}`);
+    if (!res.ok) return;
+    const data = await res.json();
 
+    //update kpi cards above the chart
+    document.getElementById("kpiRevenue").textContent = data.revenue;
+    document.getElementById("kpiOrders").textContent = data.orders;
+
+    //update chart.js labels and bar heights smoothly
     if (salesChart) {
-      salesChart.data.labels = dataset.labels;
-      salesChart.data.datasets[0].data = dataset.totals;
+      salesChart.data.labels = data.labels;
+      salesChart.data.datasets[0].data = data.totals;
       salesChart.update();
     }
-  });
+  } catch (err) {
+    console.error("Analytics fetch failed:", err);
+  }
+}
+
+//refetch analytics whenever the admin changes daily/weekly/monthly
+const periodFilter = document.getElementById("periodFilter");
+if (periodFilter) {
+  periodFilter.addEventListener("change", (e) => loadAnalytics(e.target.value));
 }
 
 // 4. PRINT / PDF REPORT BUTTON
+//trigger browser print dialog; 
 const printBtn = document.getElementById("printReportBtn");
 if (printBtn) {
   printBtn.addEventListener("click", () => window.print());

@@ -1,31 +1,44 @@
 <?php
-session_start();
+declare(strict_types=1);
 
-$adminName = $_SESSION['username'] ?? 'Admin';
+// Blocks unauthorized users and mmeber acc from accessing Admin via URL
+require_once __DIR__ . '/../session_check.php';
+require_role('admin', '../public_user/login/login.php');
+require_once __DIR__ . '/../db_connect.php'; //connected to Mysql database
+
+$adminName     = $_SESSION['username'] ?? 'Admin';
 $safeAdminName = htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8');
 $avatarInitial = strtoupper(substr($adminName, 0, 1));
-$memberPath = '../registered_member';
+$memberPath    = '../registered_member';
+$activeTab     = $_GET['tab'] ?? 'view-overview';
 
-// Sample data for demonstration purposes
-$members = [
-    ['id' => 101, 'name' => 'Hain Hanah', 'email' => 'haainhnh@student.unimas.my', 'joined' => '2026-11-15', 'orders' => 8],
-    ['id' => 102, 'name' => 'Daniel Tan', 'email' => 'daniel.tan@gmail.com', 'joined' => '2026-11-28', 'orders' => 5],
-    ['id' => 103, 'name' => 'Nurul Izz', 'email' => 'izzah99@gmail.com', 'joined' => '2026-12-04', 'orders' => 11],
-];
+// 1. Read Registered Members from MySQL
+$members = $pdo->query("
+    SELECT u.id, u.full_name, u.email, DATE(u.created_at) AS joined, COUNT(o.id) AS orders
+    FROM users u
+    LEFT JOIN orders o ON o.user_id = u.id
+    WHERE u.role = 'member'
+    GROUP BY u.id
+    ORDER BY u.id DESC
+")->fetchAll();
 
-$products = [
-    ['id' => 1, 'name' => 'Iced Spanish Latte', 'category' => 'Coffee', 'price' => 12.90],
-    ['id' => 2, 'name' => 'Iced Americano', 'category' => 'Coffee', 'price' => 8.90],
-    ['id' => 3, 'name' => 'Iced Matcha Latte', 'category' => 'Matcha', 'price' => 13.90],
-];
+// 2. Read Products from MySQL
+$products = $pdo->query("SELECT * FROM products ORDER BY id ASC")->fetchAll();
 
-$transactions = [
-    ['id' => 'ZUS-1048', 'member' => 'Hain Hanah', 'date' => '2026-12-14', 'items' => '2x Iced Spanish Latte', 'total' => 25.80, 'period' => 'daily'],
-    ['id' => 'ZUS-1047', 'member' => 'Daniel Tan', 'date' => '2026-12-12', 'items' => '1x Iced Americano, 1x Matcha', 'total' => 22.80, 'period' => 'weekly'],
-    ['id' => 'ZUS-1046', 'member' => 'Nurul Izz', 'date' => '2026-11-29', 'items' => '3x Iced Matcha Latte', 'total' => 41.70, 'period' => 'monthly'],
-];
+// 3. Read Transactions & KPI Totals from MySQL
+$transactions = $pdo->query("
+    SELECT o.order_code, u.full_name AS member_name, DATE(o.order_date) AS order_date, o.total_amount,
+           COALESCE(GROUP_CONCAT(CONCAT(oi.quantity, 'x ', p.name) SEPARATOR ', '), 'ZUS Order') AS items
+    FROM orders o
+    JOIN users u ON u.id = o.user_id
+    LEFT JOIN order_items oi ON oi.order_id = o.id
+    LEFT JOIN products p ON p.id = oi.product_id
+    GROUP BY o.id
+    ORDER BY o.order_date DESC
+")->fetchAll();
 
-
+//calculate real total revenue and total order count
+$kpi = $pdo->query("SELECT COALESCE(SUM(total_amount), 0) AS revenue, COUNT(*) AS total_orders FROM orders")->fetch();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -42,11 +55,9 @@ $transactions = [
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
   <style>
-    /* Show only the active sidebar view */
     .tab-view { display: none; }
     .tab-view.active-view { display: block; }
 
-    /* Ensure active sidebar link always has clear dark text on gold background */
     .sidebar .nav-link.active {
       background: linear-gradient(110deg, #e7bd99, #dcae88) !important;
       color: #172238 !important;
@@ -70,6 +81,7 @@ $transactions = [
       text-align: left;
       padding: 12px 14px;
       border-bottom: 1px solid var(--line);
+      vertical-align: middle;
     }
     .admin-table th {
       color: var(--muted);
@@ -77,9 +89,15 @@ $transactions = [
       text-transform: uppercase;
       letter-spacing: 1px;
     }
+    .prod-thumb {
+      width: 42px;
+      height: 42px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
     .crud-form {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 12px;
       margin-top: 14px;
     }
@@ -139,22 +157,21 @@ $transactions = [
 
       <p class="nav-label">ADMIN BOARD</p>
       <nav class="main-nav" aria-label="Admin navigation">
-        <a href="#" class="nav-link active" data-target="view-overview">
+        <a href="#" class="nav-link <?= $activeTab === 'view-overview' ? 'active' : '' ?>" data-target="view-overview">
           <span class="nav-icon">▦</span>Dashboard
         </a>
-        <a href="#" class="nav-link" data-target="view-analytics">
+        <a href="#" class="nav-link <?= $activeTab === 'view-analytics' ? 'active' : '' ?>" data-target="view-analytics">
           <span class="nav-icon">📊</span>Sales &amp; Reports
         </a>
-        <a href="#" class="nav-link" data-target="view-products">
+        <a href="#" class="nav-link <?= $activeTab === 'view-products' ? 'active' : '' ?>" data-target="view-products">
           <span class="nav-icon">☕</span>Manage Menu
         </a>
-        <a href="#" class="nav-link" data-target="view-members">
+        <a href="#" class="nav-link <?= $activeTab === 'view-members' ? 'active' : '' ?>" data-target="view-members">
           <span class="nav-icon">👥</span>Members
         </a>
       </nav>
 
-      <!-- click "Logout" will redirect to the login page -->
-      <a class="logout-link" href="../public_user/login/login.php"><span class="nav-icon">⇥</span>Logout</a>
+      <a class="logout-link" href="../logout.php"><span class="nav-icon">⇥</span>Logout</a>
     </aside>
 
     <!-- Main Admin Content -->
@@ -178,7 +195,7 @@ $transactions = [
       </header>
 
       <!-- DASHBOARD OVERVIEW -->
-      <section class="tab-view active-view" id="view-overview">
+      <section class="tab-view <?= $activeTab === 'view-overview' ? 'active-view' : '' ?>" id="view-overview">
         <div class="section-heading">
           <h2>Business Overview</h2>
           <span class="section-kicker">LIVE SUMMARY</span>
@@ -186,12 +203,12 @@ $transactions = [
         <div class="stats-grid">
           <article class="stat-card">
             <div class="stat-top"><span class="stat-icon lavender">RM</span><span>Total Revenue</span></div>
-            <strong class="stat-value">RM 1,420.50</strong>
-            <p>Weekly sales total</p>
+            <strong class="stat-value">RM <?= number_format((float)$kpi['revenue'], 2) ?></strong>
+            <p>All completed sales</p>
           </article>
           <article class="stat-card">
             <div class="stat-top"><span class="stat-icon sand">★</span><span>Total Orders</span></div>
-            <strong class="stat-value">112</strong>
+            <strong class="stat-value"><?= (int)$kpi['total_orders'] ?></strong>
             <p>Completed transactions</p>
           </article>
           <article class="stat-card">
@@ -203,7 +220,7 @@ $transactions = [
       </section>
 
       <!-- SALES ANALYTICS & REPORTS -->
-      <section class="tab-view" id="view-analytics">
+      <section class="tab-view <?= $activeTab === 'view-analytics' ? 'active-view' : '' ?>" id="view-analytics">
         <div class="admin-card">
           <div class="section-heading">
             <div>
@@ -220,11 +237,11 @@ $transactions = [
           <div class="stats-grid" style="margin-bottom: 18px;">
             <article class="stat-card">
               <div class="stat-top"><span class="stat-icon lavender">RM</span><span>Period Revenue</span></div>
-              <strong class="stat-value" id="kpiRevenue">RM 1,420.50</strong>
+              <strong class="stat-value" id="kpiRevenue">RM <?= number_format((float)$kpi['revenue'], 2) ?></strong>
             </article>
             <article class="stat-card">
               <div class="stat-top"><span class="stat-icon sand">★</span><span>Period Orders</span></div>
-              <strong class="stat-value" id="kpiOrders">112</strong>
+              <strong class="stat-value" id="kpiOrders"><?= (int)$kpi['total_orders'] ?></strong>
             </article>
           </div>
 
@@ -243,33 +260,39 @@ $transactions = [
               </tr>
             </thead>
             <tbody>
-              <?php foreach ($transactions as $tx): ?>
-                <tr>
-                  <td><strong>#<?= htmlspecialchars($tx['id']) ?></strong></td>
-                  <td><?= htmlspecialchars($tx['member']) ?></td>
-                  <td><?= htmlspecialchars($tx['date']) ?></td>
-                  <td><?= htmlspecialchars($tx['items']) ?></td>
-                  <td><strong>RM <?= number_format($tx['total'], 2) ?></strong></td>
-                </tr>
-              <?php endforeach; ?>
+              <?php if (empty($transactions)): ?>
+                <tr><td colspan="5">No customer orders recorded yet.</td></tr>
+              <?php else: ?>
+                <?php foreach ($transactions as $tx): ?>
+                  <tr>
+                    <td><strong>#<?= htmlspecialchars($tx['order_code']) ?></strong></td>
+                    <td><?= htmlspecialchars($tx['member_name']) ?></td>
+                    <td><?= htmlspecialchars($tx['order_date']) ?></td>
+                    <td><?= htmlspecialchars($tx['items']) ?></td>
+                    <td><strong>RM <?= number_format((float)$tx['total_amount'], 2) ?></strong></td>
+                  </tr>
+                <?php endforeach; ?>
+              <?php endif; ?>
             </tbody>
           </table>
         </div>
       </section>
 
-      <!-- MANAGE MENU (PERFORM CRUD) -->
-      <section class="tab-view" id="view-products">
+      <!-- MANAGE MENU (PERFORM CRUD IN MYSQL) -->
+      <section class="tab-view <?= $activeTab === 'view-products' ? 'active-view' : '' ?>" id="view-products">
         <div class="admin-card">
           <div class="section-heading">
             <div>
               <h2>Manage Menu Items &amp; Prices</h2>
-              <p style="color: var(--muted); font-size: 13px;">Create, update, or remove drinks from the store catalog.</p>
+              <p style="color: var(--muted); font-size: 13px;">Create, update, or remove drinks from the MySQL store catalog.</p>
             </div>
           </div>
 
           <form class="crud-form no-print" id="productForm" action="admin_process.php" method="POST" enctype="multipart/form-data">
-          <input type="text" name="name" id="prodName" placeholder="Drink Name (e.g. Caramel Macchiato)" required>
-          <select name="category" id="prodCategory" required>
+            <input type="hidden" name="action" id="formAction" value="create">
+            <input type="hidden" name="product_id" id="editProdId" value="">
+            <input type="text" name="name" id="prodName" placeholder="Drink Name (e.g. Caramel Macchiato)" required>
+            <select name="category" id="prodCategory" required>
               <option value="Coffee">Coffee</option>
               <option value="Matcha">Matcha</option>
               <option value="Coconut">Coconut</option>
@@ -278,31 +301,42 @@ $transactions = [
               <option value="Tea">Tea</option>
               <option value="Chocolate">Chocolate</option>
             </select>
+            <input type="text" name="description" id="prodDesc" placeholder="Short description" required>
             <input type="number" name="price" id="prodPrice" step="0.10" min="1" placeholder="Price (RM)" required>
-            <input type="file" name="image" id="prodImage" accept="image/png, image/jpeg, image/webp" required>
-            <button type="submit" name="add_product" class="secondary-button" id="saveProdBtn">+ Add Product</button>
-            </form>
+            <input type="file" name="image" id="prodImage" accept="image/png, image/jpeg, image/webp">
+            <button type="submit" class="secondary-button" id="saveProdBtn">+ Add Product</button>
+          </form>
 
           <table class="admin-table" id="productTable">
             <thead>
               <tr>
-                <th>ID</th>
+                <th>Photo</th>
                 <th>Product Name</th>
                 <th>Category</th>
+                <th>Description</th>
                 <th>Price (RM)</th>
                 <th class="no-print">Actions</th>
               </tr>
             </thead>
             <tbody>
               <?php foreach ($products as $prod): ?>
-                <tr>
-                  <td><?= $prod['id'] ?></td>
+                <tr data-id="<?= (int)$prod['id'] ?>"
+                    data-name="<?= htmlspecialchars($prod['name'], ENT_QUOTES) ?>"
+                    data-category="<?= htmlspecialchars($prod['category'], ENT_QUOTES) ?>"
+                    data-desc="<?= htmlspecialchars($prod['description'], ENT_QUOTES) ?>"
+                    data-price="<?= number_format((float)$prod['price'], 2, '.', '') ?>">
+                  <td><img class="prod-thumb" src="<?= $memberPath ?>/assets/<?= htmlspecialchars($prod['image']) ?>" alt=""></td>
                   <td><strong><?= htmlspecialchars($prod['name']) ?></strong></td>
                   <td><?= htmlspecialchars($prod['category']) ?></td>
-                  <td>RM <?= number_format($prod['price'], 2) ?></td>
+                  <td><?= htmlspecialchars($prod['description']) ?></td>
+                  <td>RM <?= number_format((float)$prod['price'], 2) ?></td>
                   <td class="no-print">
                     <button type="button" class="btn-edit">Edit</button>
-                    <button type="button" class="btn-delete">Delete</button>
+                    <form action="admin_process.php" method="POST" style="display:inline;" onsubmit="return confirm('Remove this drink from MySQL?');">
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="product_id" value="<?= (int)$prod['id'] ?>">
+                      <button type="submit" class="btn-delete">Delete</button>
+                    </form>
                   </td>
                 </tr>
               <?php endforeach; ?>
@@ -312,7 +346,7 @@ $transactions = [
       </section>
 
       <!-- REGISTERED MEMBERS -->
-      <section class="tab-view" id="view-members">
+      <section class="tab-view <?= $activeTab === 'view-members' ? 'active-view' : '' ?>" id="view-members">
         <div class="admin-card">
           <div class="section-heading">
             <div>
@@ -332,15 +366,19 @@ $transactions = [
               </tr>
             </thead>
             <tbody>
-              <?php foreach ($members as $m): ?>
-                <tr>
-                  <td>#M-<?= $m['id'] ?></td>
-                  <td><strong><?= htmlspecialchars($m['name']) ?></strong></td>
-                  <td><?= htmlspecialchars($m['email']) ?></td>
-                  <td><?= htmlspecialchars($m['joined']) ?></td>
-                  <td><?= $m['orders'] ?></td>
-                </tr>
-              <?php endforeach; ?>
+              <?php if (empty($members)): ?>
+                <tr><td colspan="5">No registered members found.</td></tr>
+              <?php else: ?>
+                <?php foreach ($members as $m): ?>
+                  <tr>
+                    <td>#M-<?= (int)$m['id'] ?></td>
+                    <td><strong><?= htmlspecialchars($m['full_name']) ?></strong></td>
+                    <td><?= htmlspecialchars($m['email']) ?></td>
+                    <td><?= htmlspecialchars($m['joined']) ?></td>
+                    <td><?= (int)$m['orders'] ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              <?php endif; ?>
             </tbody>
           </table>
         </div>
