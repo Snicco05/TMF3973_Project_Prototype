@@ -1,3 +1,6 @@
+require_once __DIR__ . '/../session_check.php'; 
+require_role('member', '../public_user/login/login.php');
+
 <?php
 session_start();
 $memberName = $_SESSION['username'] ?? 'Member';
@@ -31,7 +34,7 @@ $avatarInitial = strtoupper(substr($memberName, 0, 1));
         <a class="nav-link" href="#transactions">My Transactions</a>
         <a class="nav-link" href="#profile">My Profile</a>
       </nav>
-      <a class="logout-link" href="#logout">Logout</a>
+      <a class="logout-link" href="../logout.php">Logout</a>
     </aside>
 
     <!-- Main Dashboard -->
@@ -138,6 +141,31 @@ $avatarInitial = strtoupper(substr($memberName, 0, 1));
         <strong>ZUS COFFEE / MEMBER DASHBOARD</strong>
         <span>Made for your daily coffee ritual.</span>
       </footer>
+      
+      <section class="recent-section" id="profile">
+        <div class="section-heading">
+          <div>
+            <h2>My Profile</h2>
+            <p>Update your account details below.</p>
+          </div>
+        </div>
+
+        <form action="../auth_process.php" method="POST" style="background: var(--white); border: 1px solid var(--line); border-radius: 15px; padding: 24px; max-width: 520px; display: grid; gap: 14px;">
+          <input type="hidden" name="action" value="update_profile">
+    
+          <label style="font-size: 13px; font-weight: 700;">Full Name
+            <input type="text" name="full_name" value="<?= $safeMemberName ?>" required
+                  style="width: 100%; margin-top: 6px; padding: 10px 14px; border: 1px solid #ddd; border-radius: 9px;">
+          </label>
+
+          <label style="font-size: 13px; font-weight: 700;">Email Address
+            <input type="email" name="email" value="<?= htmlspecialchars($_SESSION['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required
+                  style="width: 100%; margin-top: 6px; padding: 10px 14px; border: 1px solid #ddd; border-radius: 9px;">
+          </label>
+
+          <button type="submit" class="secondary-button" style="justify-self: start;">Save Changes</button>
+        </form>
+      </section>
     </main>
   </div>
 </body>
