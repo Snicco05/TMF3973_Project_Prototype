@@ -267,20 +267,21 @@ $transactions = [
             </div>
           </div>
 
-          <form class="crud-form no-print" id="productForm">
-            <input type="text" id="prodName" placeholder="Drink Name (e.g. Caramel Macchiato)" required>
-            <select id="prodCategory" required>
+          <form class="crud-form no-print" id="productForm" action="admin_process.php" method="POST" enctype="multipart/form-data">
+          <input type="text" name="name" id="prodName" placeholder="Drink Name (e.g. Caramel Macchiato)" required>
+          <select name="category" id="prodCategory" required>
               <option value="Coffee">Coffee</option>
               <option value="Matcha">Matcha</option>
-              <option value="Frappe">Coconut</option>
-              <option value="Frappe">Pistachio</option>
-              <option value="Frappe">Mango</option>
-              <option value="Frappe">Tea</option>
-              <option value="Frappe">Chocolate</option>
+              <option value="Coconut">Coconut</option>
+              <option value="Pistachio">Pistachio</option>
+              <option value="Mango">Mango</option>
+              <option value="Tea">Tea</option>
+              <option value="Chocolate">Chocolate</option>
             </select>
-            <input type="number" id="prodPrice" step="0.10" min="1" placeholder="Price (RM)" required>
-            <button type="submit" class="secondary-button" id="saveProdBtn">+ Add Product</button>
-          </form>
+            <input type="number" name="price" id="prodPrice" step="0.10" min="1" placeholder="Price (RM)" required>
+            <input type="file" name="image" id="prodImage" accept="image/png, image/jpeg, image/webp" required>
+            <button type="submit" name="add_product" class="secondary-button" id="saveProdBtn">+ Add Product</button>
+            </form>
 
           <table class="admin-table" id="productTable">
             <thead>
