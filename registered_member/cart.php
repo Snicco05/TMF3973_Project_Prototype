@@ -28,7 +28,7 @@ session_start();
         <a class="nav-link" href="member_dashboard.php#transactions">My Transactions</a>
         <a class="nav-link" href="member_dashboard.php#profile">My Profile</a>
       </nav>
-      <a class="logout-link" href="#logout">Logout</a>
+      <a class="logout-link" href="../logout.php">Logout</a>
     </aside>
 
     <!-- Main Content -->

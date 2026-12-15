@@ -1,34 +1,12 @@
 <?php
-session_start();
-$products = [
-  [
-    "id" => 1,
-    "name" => "Iced Spanish Latte",
-    "category" => "Coffee",
-    "description" => "Rich espresso blended with smooth, creamy milk.",
-    "price" => 12.90,
-    "image" => "assets/spanish_latte.png"
-  ],
-  [
-    "id" => 2,
-    "name" => "Iced Americano",
-    "category" => "Coffee",
-    "description" => "Bold espresso with refreshing chilled water.",
-    "price" => 8.90,
-    "image" => "assets/americano.png"
-  ],
-  [
-    "id" => 3,
-    "name" => "Iced Matcha Latte",
-    "category" => "Matcha",
-    "description" => "Smooth Japanese-inspired matcha with creamy milk.",
-    "price" => 13.90,
-    "image" => "assets/matcha_latte.png"
-  ]
-];
+require_once __DIR__ . '/../session_check.php';
+start_secure_session();
+require_once __DIR__ . '/../db_connect.php';
 
-
+$isLoggedIn = !empty($_SESSION['user_id']);
+$products = $pdo->query("SELECT * FROM products ORDER BY id ASC")->fetchAll();
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -56,7 +34,11 @@ $products = [
         <a class="nav-link" href="member_dashboard.php#transactions">My Transactions</a> <!-- Clicking My Transaction will jumps directly to the transaction section in member_dashboard.php -->
         <a class="nav-link" href="member_dashboard.php#profile">My Profile</a> <!-- Clicking My Profile will jumps directly to the profile section in member_dashboard.php -->
       </nav>
-      <a class="logout-link" href="../public_user/login/login.php">Logout</a>
+      <?php if ($isLoggedIn): ?>
+        <a class="logout-link" href="../logout.php">Logout</a>
+      <?php else: ?>
+        <a class="logout-link" href="../public_user/login/login.php">Login</a>
+      <?php endif; ?>
     </aside>
 
     <!-- Main Content -->
