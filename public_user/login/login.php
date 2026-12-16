@@ -58,7 +58,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
           <div class="alert-box alert-error"><?= htmlspecialchars($errors['general'], ENT_QUOTES, 'UTF-8') ?></div>
         <?php endif; ?>
 
-        <form id="loginForm" action="../../auth_process.php" method="POST">
+        <form id="loginForm" action="../../auth/auth_process.php" method="POST">
           <input type="hidden" name="action" value="login">
 
           <div class="form-group">

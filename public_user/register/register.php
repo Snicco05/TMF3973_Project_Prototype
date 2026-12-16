@@ -53,7 +53,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input']);
           <div class="alert-box alert-error"><?= htmlspecialchars($errors['general'], ENT_QUOTES, 'UTF-8') ?></div>
         <?php endif; ?>
 
-        <form id="registerForm" action="../../auth_process.php" method="POST">
+        <form id="registerForm" action="../../auth/auth_process.php" method="POST">
           <input type="hidden" name="action" value="register">
 
           <div class="form-group">

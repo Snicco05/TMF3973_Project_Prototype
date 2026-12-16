@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/session_check.php';
+require_once __DIR__ . '/../backend/session_check.php';
 start_secure_session();
-require_once __DIR__ . '/db_connect.php';
+require_once __DIR__ . '/../backend/db_connect.php';
 
 /**
  * Store flash errors and old form values, then redirect.
