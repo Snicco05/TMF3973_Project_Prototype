@@ -45,7 +45,7 @@ function err(string $k): string
 
 $method = $old['method'] ?? 'delivery';
 $payment = $old['payment'] ?? 'card';
-$memberName = $_SESSION['username'] ?? '';
+$memberName = $_SESSION['username'] ?? ($_SESSION['full_name'] ?? '');
 $memberEmail = $_SESSION['email'] ?? '';
 ?>
 <!DOCTYPE html>
@@ -203,22 +203,22 @@ $memberEmail = $_SESSION['email'] ?? '';
                 <div id="cardFields" class="pay-panel">
                     <div class="field">
                         <label for="card_number">Card number</label>
-                        <input id="card_number" name="card_number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="1234 5678 9012 3456">
+                        <input id="card_number" name="card_number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="1234 5678 1234 5678">
                         <?= err('card_number') ?>
                     </div>
                     <div class="grid-2">
                         <div class="field">
                             <label for="card_expiry">Expiry (MM/YY)</label>
-                            <input id="card_expiry" name="card_expiry" type="text" autocomplete="cc-exp" maxlength="5" placeholder="MM/YY">
+                            <input id="card_expiry" name="card_expiry" type="text" autocomplete="cc-exp" maxlength="5" placeholder="12/28">
                             <?= err('card_expiry') ?>
                         </div>
                         <div class="field">
                             <label for="card_cvv">CVV</label>
-                            <input id="card_cvv" name="card_cvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4">
+                            <input id="card_cvv" name="card_cvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="3" placeholder="123">
                             <?= err('card_cvv') ?>
                         </div>
                     </div>
-                    <p class="hint">Prototype only: card details are validated via Luhn check and never stored.</p>
+                    <p class="hint">Simulation mode: Enter any 16-digit dummy card number, future expiry, and 3-digit CVV. No real payment is processed.</p>
                 </div>
 
                 <div id="fpxFields" class="pay-panel" hidden>
