@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-$dbHost = 'sql304.byethost7.com';
-$dbName = 'b7_43709971_zus_coffee';
-$dbUser = 'b7_43709971';
-$dbPass = 'Ainurhanum99';
+$dbHost = getenv('DB_HOST') ?: '127.0.0.1';
+$dbName = getenv('DB_NAME') ?: 'zus_coffee';
+$dbUser = getenv('DB_USER') ?: 'root';
+$dbPass = getenv('DB_PASS') ?: '';
 
 $localConfig = __DIR__ . '/db_config.local.php';
 if (is_file($localConfig)) {
