@@ -1,24 +1,27 @@
 <?php
 declare(strict_types=1);
+ob_start();
 
 require_once __DIR__ . '/../backend/session_check.php';
 require_once __DIR__ . '/../backend/db_connect.php';
-
 start_secure_session();
+
 header('Content-Type: application/json; charset=utf-8');
 
 if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
+    ob_clean();
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'Unauthorized admin access.']);
     exit;
 }
 
-require_once __DIR__ . '/../includes/db_connect.php';
-
 const CATEGORIES = ['Coffee', 'Matcha', 'Coconut', 'Pistachio', 'Mango', 'Tea', 'Chocolate'];
 
 function respond(array $data, int $code = 200): void
 {
+    if (ob_get_length() !== false) {
+        ob_clean();
+    }
     http_response_code($code);
     echo json_encode($data);
     exit;

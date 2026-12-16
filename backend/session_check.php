@@ -1,20 +1,73 @@
 <?php
 declare(strict_types=1);
+ob_start();
+
+require_once __DIR__ . '/db_connect.php';
+
+function zus_sess_open(string $path, string $name): bool
+{
+    return true;
+}
+
+function zus_sess_close(): bool
+{
+    return true;
+}
+
+function zus_sess_read(string $id): string
+{
+    global $pdo;
+    $stmt = $pdo->prepare('SELECT data FROM php_sessions WHERE id = ? LIMIT 1');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $row ? (string) $row['data'] : '';
+}
+
+function zus_sess_write(string $id, string $data): bool
+{
+    global $pdo;
+    $stmt = $pdo->prepare(
+        'INSERT INTO php_sessions (id, data, timestamp) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE data = VALUES(data), timestamp = VALUES(timestamp)'
+    );
+    return $stmt->execute([$id, $data, time()]);
+}
+
+function zus_sess_destroy(string $id): bool
+{
+    global $pdo;
+    $stmt = $pdo->prepare('DELETE FROM php_sessions WHERE id = ?');
+    return $stmt->execute([$id]);
+}
+
+function zus_sess_gc(int $max_lifetime): int
+{
+    global $pdo;
+    $stmt = $pdo->prepare('DELETE FROM php_sessions WHERE timestamp < ?');
+    $stmt->execute([time() - $max_lifetime]);
+    return (int) $stmt->rowCount();
+}
 
 function start_secure_session(): void
 {
-    if (session_status() !== PHP_SESSION_NONE) {
+    if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
 
-    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'httponly' => true,
-        'samesite' => 'Lax',
-        'secure' => $isHttps,
-    ]);
+    global $pdo;
+    if ($pdo instanceof PDO) {
+        session_set_save_handler(
+            'zus_sess_open',
+            'zus_sess_close',
+            'zus_sess_read',
+            'zus_sess_write',
+            'zus_sess_destroy',
+            'zus_sess_gc'
+        );
+    }
+
+    session_name('ZUS_SESS');
+    session_set_cookie_params(0, '/', '', false, true);
     session_start();
 }
 
@@ -41,6 +94,7 @@ function require_role(string $expectedRole, string $loginRedirect): void
     }
 
     $_SESSION['auth_errors'] = ['general' => 'Please log in with an authorized account.'];
+    session_write_close();
     header('Location: ' . $loginRedirect);
     exit;
 }
@@ -58,8 +112,8 @@ function logout_user(string $redirectTo): void
             time() - 42000,
             $params['path'],
             $params['domain'],
-            $params['secure'],
-            $params['httponly']
+            false,
+            true
         );
     }
 

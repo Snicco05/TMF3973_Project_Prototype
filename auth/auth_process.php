@@ -12,6 +12,7 @@ function redirect_with_errors(string $location, array $errors, array $oldInput =
     if ($oldInput !== []) {
         $_SESSION['old_input'] = $oldInput;
     }
+    session_write_close();
     header('Location: ' . $location);
     exit;
 }
@@ -83,13 +84,8 @@ function handle_register(PDO $pdo): void
     }
 
     $_SESSION['auth_success'] = 'Account created successfully! A confirmation email has been sent.';
-
-    if (!empty($_SESSION['redirect_after_login'])) {
-        header('Location: ../public_user/login/login.php');
-    }
-    else {
-        header('Location: ../public_user/login/login.php');
-    }
+    session_write_close();
+    header('Location: ../public_user/login/login.php');
     exit;
 }
 
@@ -126,27 +122,29 @@ function handle_login(PDO $pdo): void
         redirect_with_errors($loginPage, ['general' => 'Invalid email or password.'], $oldInput);
     }
 
-    session_regenerate_id(true);
     $_SESSION['user_id'] = (int) $user['id'];
     $_SESSION['username'] = $user['full_name'];
     $_SESSION['email'] = $user['email'];
     $_SESSION['role'] = $user['role'];
+    session_regenerate_id(true);
 
+    $targetUrl = '../registered_member/member_dashboard.php';
     if ($user['role'] === 'admin') {
-        header('Location: ../administrator/admin_dashboard.php');
+        $targetUrl = '../administrator/admin_dashboard.php';
     } elseif (!empty($_SESSION['redirect_after_login'])) {
-        $next = $_SESSION['redirect_after_login'];
+        $targetUrl = (string) $_SESSION['redirect_after_login'];
         unset($_SESSION['redirect_after_login']);
-        header('Location: ' . $next);
-    } else {
-        header('Location: ../registered_member/member_dashboard.php');
     }
+
+    session_write_close();
+    header('Location: ' . $targetUrl);
     exit;
 }
 
 function handle_update_profile(PDO $pdo): void
 {
     if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'member') {
+        session_write_close();
         header('Location: ../public_user/login/login.php');
         exit;
     }
@@ -158,12 +156,14 @@ function handle_update_profile(PDO $pdo): void
 
     if ($fullName === '' || strlen($fullName) > 100 || preg_match('/^[A-Za-z]+(?: [A-Za-z]+)*$/', $fullName) !== 1) {
         $_SESSION['profile_flash'] = ['type' => 'error', 'msg' => 'Full name must contain letters and single spaces only.'];
+        session_write_close();
         header('Location: ' . $dashboard);
         exit;
     }
 
     if ($email === '' || strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
         $_SESSION['profile_flash'] = ['type' => 'error', 'msg' => 'Please enter a valid email address.'];
+        session_write_close();
         header('Location: ' . $dashboard);
         exit;
     }
@@ -173,6 +173,7 @@ function handle_update_profile(PDO $pdo): void
         $check->execute([$email, $userId]);
         if ($check->fetch()) {
             $_SESSION['profile_flash'] = ['type' => 'error', 'msg' => 'That email is already used by another account.'];
+            session_write_close();
             header('Location: ' . $dashboard);
             exit;
         }
@@ -188,6 +189,7 @@ function handle_update_profile(PDO $pdo): void
         $_SESSION['profile_flash'] = ['type' => 'error', 'msg' => 'Could not update profile right now.'];
     }
 
+    session_write_close();
     header('Location: ' . $dashboard);
     exit;
 }
