@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require __DIR__ . '/../../backend/session_check.php';
+require_role('member', '../public_user/login/login.php');
 require __DIR__ . '/checkout_process.php';
 
 $csrf = get_csrf_token();
