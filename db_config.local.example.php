@@ -5,4 +5,4 @@
 $dbHost = 'sql304.byethost7.com';
 $dbName = 'b7_43709971_zus_coffee';
 $dbUser = 'b7_43709971';
-$dbPass = 'Ainurhanum99';
+$dbPass = 'Group7_ZUS';
