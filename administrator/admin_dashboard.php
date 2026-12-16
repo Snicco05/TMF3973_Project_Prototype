@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 // Blocks unauthorized users and mmeber acc from accessing Admin via URL
-require_once __DIR__ . '/../session_check.php';
+require_once __DIR__ . '/../backend/session_check.php';
 require_role('admin', '../public_user/login/login.php');
-require_once __DIR__ . '/../db_connect.php'; //connected to Mysql database
+require_once __DIR__ . '/../backend/db_connect.php'; //connected to Mysql database
 
 $adminName     = $_SESSION['username'] ?? 'Admin';
 $safeAdminName = htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8');

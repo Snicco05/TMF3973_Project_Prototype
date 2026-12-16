@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../session_check.php';
+require_once __DIR__ . '/../../backend/session_check.php';
 start_secure_session();
 
 $errors  = $_SESSION['auth_errors'] ?? [];
