@@ -13,7 +13,7 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
     exit;
 }
 
-require_once __DIR__ . '/../includes/db_connect.php';
+require_once __DIR__ . '/../backend/db_connect.php';
 
 const CATEGORIES = ['Coffee', 'Matcha', 'Coconut', 'Pistachio', 'Mango', 'Tea', 'Chocolate'];
 
