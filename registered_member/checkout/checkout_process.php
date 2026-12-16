@@ -1,21 +1,4 @@
 <?php
-/*
- * ZUS Coffee - Checkout logic.
- * Included by checkout.php (config + helpers) and also the POST target of the form.
- *
- * TODO (database): in the "SAVE ORDER" section, INSERT into `orders` / `order_items`.
- * Suggested MySQL schema:
- *   CREATE TABLE orders (order_id INT AUTO_INCREMENT PRIMARY KEY, order_no VARCHAR(20) UNIQUE,
- *     member_id INT NULL, customer_name VARCHAR(80), phone VARCHAR(15), email VARCHAR(120),
- *     method ENUM('delivery','pickup'), address VARCHAR(150), city VARCHAR(60), postcode CHAR(5),
- *     notes VARCHAR(200), payment_method ENUM('card','fpx','ewallet','cash'),
- *     payment_detail VARCHAR(60), status VARCHAR(20), subtotal DECIMAL(8,2),
- *     delivery_fee DECIMAL(8,2), tax DECIMAL(8,2), total DECIMAL(8,2),
- *     placed_at DATETIME DEFAULT CURRENT_TIMESTAMP);
- *   CREATE TABLE order_items (item_id INT AUTO_INCREMENT PRIMARY KEY, order_id INT, product_id INT,
- *     name VARCHAR(100), unit_price DECIMAL(8,2), quantity INT, line_total DECIMAL(8,2),
- *     FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE);
- */
 
 /* ---------- CONFIG & CATALOGUE (keep in sync with browse_menu.php) ---------- */
 const DELIVERY_FEE = 5.00;
