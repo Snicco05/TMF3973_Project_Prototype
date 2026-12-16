@@ -133,32 +133,16 @@ if (!in_array($payment, ['card', 'fpx', 'ewallet', 'cash'], true)) {
     $errors['payment'] = 'Pay at Store is only available for self pickup.';
 } elseif ($payment === 'card') {
     $num = preg_replace('/\D/', '', $in('card_number'));
-    $luhn = function (string $n): bool {
-        $sum = 0;
-        $alt = false;
-        for ($i = strlen($n) - 1; $i >= 0; $i--) {
-            $d = (int) $n[$i];
-            if ($alt) {
-                $d *= 2;
-                if ($d > 9) {
-                    $d -= 9;
-                }
-            }
-            $sum += $d;
-            $alt = !$alt;
-        }
-        return $sum % 10 === 0;
-    };
-    if (strlen($num) < 13 || strlen($num) > 19 || !$luhn($num)) {
-        $errors['card_number'] = 'Enter a valid card number.';
+    if (strlen($num) !== 16) {
+        $errors['card_number'] = 'Enter a 16-digit dummy card number (e.g. 1234 5678 1234 5678).';
     }
     if (!preg_match('/^(0[1-9]|1[0-2])\/(\d{2})$/', $in('card_expiry'), $m)) {
-        $errors['card_expiry'] = 'Use MM/YY format.';
+        $errors['card_expiry'] = 'Use MM/YY format (e.g. 12/28).';
     } elseif ((int) ('20' . $m[2]) * 100 + (int) $m[1] < (int) date('Ym')) {
-        $errors['card_expiry'] = 'This card has expired.';
+        $errors['card_expiry'] = 'Expiry date cannot be in the past.';
     }
-    if (!preg_match('/^\d{3,4}$/', $in('card_cvv'))) {
-        $errors['card_cvv'] = 'Enter the 3 or 4 digit CVV.';
+    if (!preg_match('/^\d{3}$/', $in('card_cvv'))) {
+        $errors['card_cvv'] = 'Enter a 3-digit CVV (e.g. 123).';
     }
     $paymentDetail = 'Card ending ' . substr($num, -4);
 } elseif ($payment === 'fpx') {
@@ -263,6 +247,6 @@ send_system_email(
     . "Enjoy your coffee!"
 );
 
-$_SESSION['csrf'] = bin2hex(random_bytes(32));
+$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 header('Location: checkout.php?receipt=' . urlencode($orderCode));
 exit;
