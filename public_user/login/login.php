@@ -13,7 +13,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login | ZUS Coffee</title>
-  <link rel="stylesheet" href="../auth.css"> // Auth styles
+  <link rel="stylesheet" href="../auth.css"> 
 </head>
 <body>
   <header class="auth-navbar">

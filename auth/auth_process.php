@@ -83,7 +83,13 @@ function handle_register(PDO $pdo): void
     }
 
     $_SESSION['auth_success'] = 'Account created successfully! A confirmation email has been sent.';
-    header('Location: ../public_user/login/login.php');
+
+    if (!empty($_SESSION['redirect_after_login'])) {
+        header('Location: ../public_user/login/login.php');
+    }
+    else {
+        header('Location: ../public_user/login/login.php');
+    }
     exit;
 }
 
