@@ -171,7 +171,7 @@ $kpi = $pdo->query("SELECT COALESCE(SUM(total_amount), 0) AS revenue, COUNT(*) A
         </a>
       </nav>
 
-      <a class="logout-link" href="../logout.php"><span class="nav-icon">⇥</span>Logout</a>
+      <<a class="logout-link" href="../auth/logout.php">Logout</a>
     </aside>
 
     <!-- Main Admin Content -->
