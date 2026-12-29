@@ -432,3 +432,48 @@ body {
     font-size: 25px;
   }
 }
+
+
+/* PASSWORD VISIBILITY TOGGLE */
+.password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-wrapper input {
+  padding-right: 48px;
+}
+
+.toggle-password {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #777;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.toggle-password:hover {
+  color: #17213b;
+}
+
+.toggle-password:focus-visible {
+  outline: 2px solid #a77c56;
+  outline-offset: 2px;
+}
+
+.toggle-password .eye-slash {
+  display: none;
+}
+
+.toggle-password.is-visible .eye-slash {
+  display: block;
+}

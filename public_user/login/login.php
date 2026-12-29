@@ -18,7 +18,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
 <body>
   <header class="auth-navbar">
     <a href="../public_dashboard/index.php" class="brand">
-      <span class="brand-mark">ϟ</span>
+      <span class="brand-mark">ÏŸ</span>
       <span>ZUS <small>COFFEE</small></span>
     </a>
     <nav class="auth-nav-links">
@@ -36,7 +36,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
           <h1>Your Coffee<br>Awaits You.</h1>
           <p>Your favourite drinks are just a few clicks away. Sign in and enjoy your coffee moments with us.</p>
           <div class="coffee-decoration">
-            <span class="coffee-icon">☕</span>
+            <span class="coffee-icon">â˜•</span>
             <span class="coffee-circle"></span>
           </div>
         </div>
@@ -68,11 +68,29 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
             <small class="error-message" id="emailError"><?= htmlspecialchars($errors['email'] ?? '', ENT_QUOTES, 'UTF-8') ?></small>
           </div>
 
-          <div class="form-group">
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" placeholder="Enter your password" required>
-            <small class="error-message" id="passwordError"><?= htmlspecialchars($errors['password'] ?? '', ENT_QUOTES, 'UTF-8') ?></small>
-          </div>
+
+<div class="form-group">
+  <label for="password">Password</label>
+  <div class="password-wrapper">
+    <input type="password" id="password" name="password"
+           placeholder="Enter your password" required>
+    <button type="button" class="toggle-password"
+            aria-label="Show password"
+            aria-pressed="false"
+            aria-controls="password">
+      <svg class="eye-icon" xmlns="http://www.w3.org/2000/svg"
+           width="20" height="20" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+        <circle cx="12" cy="12" r="3"/>
+        <path class="eye-slash" d="M3 3l18 18"/>
+      </svg>
+    </button>
+  </div>
+  <small class="error-message" id="passwordError"><?= htmlspecialchars($errors['password'] ?? '', ENT_QUOTES, 'UTF-8') ?></small>
+</div>
+
 
           <button type="submit" class="login-button">Login to Your Account</button>
         </form>
@@ -85,7 +103,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
           Don't have an account? <a href="../register/register.php">Create Account</a>
         </p>
 
-        <a href="../public_dashboard/index.php" class="home-link">← Back to Homepage</a>
+        <a href="../public_dashboard/index.php" class="home-link">â† Back to Homepage</a>
       </section>
     </div>
   </main>
