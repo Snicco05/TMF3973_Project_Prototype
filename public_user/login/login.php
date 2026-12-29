@@ -36,7 +36,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
           <h1>Your Coffee<br>Awaits You.</h1>
           <p>Your favourite drinks are just a few clicks away. Sign in and enjoy your coffee moments with us.</p>
           <div class="coffee-decoration">
-            <span class="coffee-icon">â˜•</span>
+            <span class="coffee-icon">&#9749;</span>
             <span class="coffee-circle"></span>
           </div>
         </div>
@@ -103,7 +103,7 @@ unset($_SESSION['auth_errors'], $_SESSION['old_input'], $_SESSION['auth_success'
           Don't have an account? <a href="../register/register.php">Create Account</a>
         </p>
 
-        <a href="../public_dashboard/index.php" class="home-link">â† Back to Homepage</a>
+        <a href="../public_dashboard/index.php" class="home-link">&larr; Back to Homepage</a>
       </section>
     </div>
   </main>
