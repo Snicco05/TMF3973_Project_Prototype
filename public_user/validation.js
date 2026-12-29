@@ -1,3 +1,4 @@
+
 (function () {
   function validateFullName(value) {
     const trimmed = String(value ?? '').trim();
@@ -42,6 +43,32 @@
     return String(value ?? '') === '' ? 'Please enter your password.' : '';
   }
 
+  // PASSWORD VISIBILITY TOGGLE
+  function setupPasswordToggles() {
+    const toggleButtons = document.querySelectorAll('.toggle-password');
+
+    toggleButtons.forEach((button) => {
+      const inputId = button.getAttribute('aria-controls');
+      const passwordInput = document.getElementById(inputId);
+
+      if (!passwordInput) return;
+
+      button.addEventListener('click', () => {
+        const isVisible = passwordInput.type === 'text';
+
+        passwordInput.type = isVisible ? 'password' : 'text';
+
+        button.setAttribute(
+          'aria-label',
+          isVisible ? 'Show password' : 'Hide password'
+        );
+
+        button.setAttribute('aria-pressed', String(!isVisible));
+        button.classList.toggle('is-visible', !isVisible);
+      });
+    });
+  }
+
   function bindValidation(formId, checks) {
     const form = document.getElementById(formId);
     if (!form) return;
@@ -54,12 +81,14 @@
       const run = () => {
         errorEl.textContent = validate(input.value);
       };
+
       input.addEventListener('input', run);
       input.addEventListener('blur', run);
     });
 
     form.addEventListener('submit', (event) => {
       let firstInvalid = null;
+
       checks.forEach(({ inputId, errorId, validate }) => {
         const input = document.getElementById(inputId);
         const errorEl = document.getElementById(errorId);
@@ -67,6 +96,7 @@
 
         const message = validate(input.value);
         errorEl.textContent = message;
+
         if (message && !firstInvalid) {
           firstInvalid = input;
         }
@@ -80,6 +110,8 @@
   }
 
   if (typeof document !== 'undefined') {
+    setupPasswordToggles();
+
     bindValidation('registerForm', [
       { inputId: 'full_name', errorId: 'nameError', validate: validateFullName },
       { inputId: 'email', errorId: 'emailError', validate: validateEmail },
