@@ -24,33 +24,95 @@ function get_catalog(PDO $pdo): array
     return $catalog;
 }
 
+
 function price_cart(PDO $pdo, array $raw): array
 {
     $catalog = get_catalog($pdo);
     $merged = [];
+
     foreach ($raw as $row) {
         $id = (int) ($row['id'] ?? 0);
         $qty = (int) ($row['quantity'] ?? 0);
+
         if (!isset($catalog[$id]) || $qty < 1) {
             continue;
         }
-        $merged[$id] = min(20, ($merged[$id] ?? 0) + $qty);
+
+        // Validate customization options on the server.
+        $size = strtolower(trim((string) ($row['size'] ?? 'regular')));
+
+        if (!in_array($size, ['regular', 'large'], true)) {
+            continue;
+        }
+
+        // Accept either extra_espresso or add_ons.
+        $addons = $row['add_ons'] ?? [];
+
+        if (!is_array($addons)) {
+            $addons = [];
+        }
+
+        $extraEspresso = filter_var(
+            $row['extra_espresso'] ?? false,
+            FILTER_VALIDATE_BOOLEAN
+        );
+
+        if (in_array('extra_espresso', $addons, true)) {
+            $extraEspresso = true;
+        }
+
+        $basePrice = (float) $catalog[$id]['price'];
+
+        $sizeCharge = $size === 'large' ? 2.00 : 0.00;
+        $espressoCharge = $extraEspresso ? 2.00 : 0.00;
+
+        $unitPrice = round(
+            $basePrice + $sizeCharge + $espressoCharge,
+            2
+        );
+
+        $notes = 'Size: ' . ucfirst($size);
+
+        if ($extraEspresso) {
+            $notes .= ', Extra espresso';
+        }
+
+        // Different customizations must remain separate cart lines.
+        $key = $id . '_' . $size . '_' . (int) $extraEspresso;
+
+        if (!isset($merged[$key])) {
+            $merged[$key] = [
+                'id' => $id,
+                'name' => $catalog[$id]['name'],
+                'size' => $size,
+                'extra_espresso' => $extraEspresso,
+                'customization_notes' => $notes,
+                'price' => $unitPrice,
+                'quantity' => 0
+            ];
+        }
+
+        $merged[$key]['quantity'] = min(
+            20,
+            $merged[$key]['quantity'] + $qty
+        );
     }
 
     $lines = [];
-    $subtotal = 0.0;
-    foreach ($merged as $id => $qty) {
-        $p = $catalog[$id];
-        $lt = round($p['price'] * $qty, 2);
-        $subtotal += $lt;
-        $lines[] = [
-            'id' => $id,
-            'name' => $p['name'],
-            'price' => $p['price'],
-            'quantity' => $qty,
-            'line_total' => $lt,
-        ];
+    $subtotal = 0.00;
+
+    foreach ($merged as $item) {
+        $lineTotal = round(
+            $item['price'] * $item['quantity'],
+            2
+        );
+
+        $subtotal += $lineTotal;
+
+        $item['line_total'] = $lineTotal;
+        $lines[] = $item;
     }
+
     return [$lines, round($subtotal, 2)];
 }
 
@@ -209,12 +271,23 @@ try {
     ]);
 
     $orderId = (int) $pdo->lastInsertId();
-    $itemStmt = $pdo->prepare(
-        'INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)'
-    );
-    foreach ($lines as $item) {
-        $itemStmt->execute([$orderId, $item['id'], $item['quantity'], $item['price']]);
-    }
+
+$itemStmt = $pdo->prepare(
+    'INSERT INTO order_items
+        (order_id, product_id, customization_notes, quantity, unit_price)
+     VALUES (?, ?, ?, ?, ?)'
+);
+
+foreach ($lines as $item) {
+    $itemStmt->execute([
+        $orderId,
+        $item['id'],
+        $item['customization_notes'],
+        $item['quantity'],
+        $item['price']
+    ]);
+}
+
 
     $pdo->commit();
 } catch (PDOException $e) {
@@ -228,10 +301,17 @@ try {
 }
 
 // Send order confirmation email
+
 $itemSummary = implode("\n", array_map(
-    fn($i) => "- {$i['quantity']}x {$i['name']} (RM " . number_format($i['line_total'], 2) . ')',
+    fn($i) =>
+        "- {$i['name']}\n"
+        . "  {$i['customization_notes']}\n"
+        . "  Quantity: {$i['quantity']}\n"
+        . "  Unit Price: " . rm($i['price']) . "\n"
+        . "  Subtotal: " . rm($i['line_total']),
     $lines
 ));
+
 send_system_email(
     $email,
     "ZUS Coffee Order Receipt #{$orderCode}",
