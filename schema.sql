@@ -46,9 +46,18 @@ CREATE TABLE IF NOT EXISTS order_items (
     product_id INT NOT NULL,
     quantity INT NOT NULL DEFAULT 1,
     unit_price DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+    customization_notes VARCHAR(255) NOT NULL DEFAULT '',
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS php_sessions (
+    id VARCHAR(128) NOT NULL,
+    data MEDIUMBLOB NOT NULL,
+    timestamp INT UNSIGNED NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_php_sessions_timestamp (timestamp)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT INTO products (name, category, description, price, image) VALUES
 ('Iced Spanish Latte', 'Coffee', 'Rich espresso layered with sweet condensed milk and fresh milk.', 12.90, 'spanish_latte.png'),
