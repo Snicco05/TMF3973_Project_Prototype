@@ -181,6 +181,32 @@ if (cartItemsContainer) {
         renderCart();
     }
 
+    // Sync cart prices with the latest MySQL catalog prices (from Admin updates)
+    async function syncLivePrices() {
+        if (cart.length === 0) return;
+        try {
+            const res = await fetch("../backend/get_prices.php");
+            const data = await res.json();
+            if (!data.ok || !data.prices) return;
+
+            let changed = false;
+            cart.forEach(item => {
+                const livePrice = data.prices[item.id];
+                if (livePrice !== undefined && Number(item.price) !== Number(livePrice)) {
+                    item.price = Number(livePrice);
+                    changed = true;
+                }
+            });
+
+            if (changed) {
+                saveCart();
+                renderCart();
+            }
+        } catch (err) {
+            console.warn("Could not sync live prices:", err);
+        }
+    }
+
     checkoutButton.addEventListener("click", () => {
         if (cart.length === 0) return;
         if (window.IS_LOGGED_IN) {
@@ -191,4 +217,5 @@ if (cartItemsContainer) {
     });
 
     renderCart();
+    syncLivePrices();
 }

@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 
+//to open the mysql-backed zus-sess sesssion
 require_once __DIR__ . '/../../backend/session_check.php';
 start_secure_session();
+// to open $pdo mysql connection
 require_once __DIR__ . '/../../backend/db_connect.php';
 
 $member = '../../registered_member';
