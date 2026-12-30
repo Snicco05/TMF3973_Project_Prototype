@@ -54,6 +54,10 @@ function start_secure_session(): void
         return;
     }
 
+    // Keep session alive for 30 minutes (1800 seconds)
+    $lifetime = 1800;
+    ini_set('session.gc_maxlifetime', (string) $lifetime);
+
     global $pdo;
     if ($pdo instanceof PDO) {
         session_set_save_handler(
@@ -67,7 +71,14 @@ function start_secure_session(): void
     }
 
     session_name('ZUS_SESS');
-    session_set_cookie_params(0, '/', '', false, true);
+    session_set_cookie_params([
+        'lifetime' => $lifetime,
+        'path' => '/',
+        'domain' => '',
+        'secure' => false,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
