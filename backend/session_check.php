@@ -54,8 +54,8 @@ function start_secure_session(): void
         return;
     }
 
-    // Keep session alive for 30 minutes
-    $lifetime = 1800; 
+    // Keep session alive for 30 minutes (1800 seconds)
+    $lifetime = 1800;
     ini_set('session.gc_maxlifetime', (string) $lifetime);
 
     global $pdo;
