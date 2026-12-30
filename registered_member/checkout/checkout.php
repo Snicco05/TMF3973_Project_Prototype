@@ -15,7 +15,11 @@ if ($receiptCode !== '') {
 
     if ($receiptOrder) {
         $iStmt = $pdo->prepare('
-            SELECT oi.quantity, oi.unit_price, p.name
+            SELECT 
+                oi.quantity,
+                oi.unit_price,
+                oi.customization_notes,
+                p.name
             FROM order_items oi
             JOIN products p ON p.id = oi.product_id
             WHERE oi.order_id = ?
@@ -90,12 +94,24 @@ $memberEmail = $_SESSION['email'] ?? '';
         </div>
 
         <h2>Items Ordered</h2>
+        
         <?php foreach ($receiptItems as $ri): ?>
             <div class="row">
-                <span><?= (int) $ri['quantity'] ?> × <?= h($ri['name']) ?></span>
-                <strong><?= rm((float) $ri['unit_price'] * (int) $ri['quantity']) ?></strong>
+                <div>
+                    <strong>
+                        <?= (int) $ri['quantity'] ?> × <?= h($ri['name']) ?>
+                    </strong>
+                    <small style="display:block; color:#777; margin-top:4px;">
+                        <?= h($ri['customization_notes']) ?>
+                    </small>
+                </div>
+
+                <strong>
+                    <?= rm((float) $ri['unit_price'] * (int) $ri['quantity']) ?>
+                </strong>
             </div>
         <?php endforeach; ?>
+
         <hr>
         <div class="row"><span>Subtotal</span><strong><?= rm($receiptOrder['subtotal']) ?></strong></div>
         <div class="row"><span>Delivery</span><strong><?= rm($receiptOrder['delivery_fee']) ?></strong></div>
