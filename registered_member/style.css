@@ -191,3 +191,23 @@ button, input { font: inherit; }
   .stats-grid, .product-grid { grid-template-columns: 1fr; }
   #searchInput { width: 100%; }
 }
+
+/* Drink customization dialog */
+.modal-open { overflow: hidden; }
+.customize-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(12,20,38,.62); overflow-y: auto; }
+.customize-backdrop[hidden] { display: none; }
+.customize-dialog { position: relative; width: min(100%, 560px); max-height: 92vh; overflow-y: auto; padding: 28px; border-radius: 18px; background: var(--white); box-shadow: 0 20px 70px rgba(0,0,0,.25); }
+.customize-close { position: absolute; top: 12px; right: 16px; border: 0; background: transparent; font-size: 30px; cursor: pointer; color: var(--muted); }
+.customize-dialog h2 { margin-bottom: 5px; font-size: 25px; }
+.customize-product-name { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+.customize-dialog fieldset { border: 0; border-top: 1px solid var(--line); padding: 15px 0 5px; margin: 0; }
+.customize-dialog legend { padding-top: 14px; font-weight: 800; font-size: 14px; }
+.customize-option { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 7px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.customize-option:hover { background: #f7f5f1; }
+.customize-option input { accent-color: #263a78; }
+.customize-option span { margin-left: auto; color: var(--muted); font-size: 12px; }
+.customize-total { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 12px; padding: 18px 0; font-size: 16px; }
+.customize-total strong { font-size: 19px; }
+.customize-add { width: 100%; padding: 14px; border: 0; border-radius: 10px; background: var(--navy); color: white; font-weight: 800; cursor: pointer; }
+.cart-customizations { margin: 7px 0; line-height: 1.5; }
+@media (max-width: 550px) { .customize-dialog { padding: 22px 18px; } }

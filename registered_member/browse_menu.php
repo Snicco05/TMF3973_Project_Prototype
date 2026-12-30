@@ -105,6 +105,36 @@ $categories = ['All', 'Coffee', 'Matcha', 'Coconut', 'Pistachio', 'Mango', 'Tea'
         </section>
     </main>
 </div>
+
+<div class="customize-backdrop" id="customizeModal" hidden>
+  <section class="customize-dialog" role="dialog" aria-modal="true" aria-labelledby="customizeTitle">
+    <button type="button" class="customize-close" id="closeCustomize" aria-label="Close">×</button>
+    <p class="eyebrow">MAKE IT YOURS</p>
+    <h2 id="customizeTitle">Customize your drink</h2>
+    <p class="customize-product-name" id="customizeProductName"></p>
+    <form id="customizeForm">
+      <fieldset><legend>Choose your bean</legend>
+        <label class="customize-option"><input type="radio" name="bean" value="Lydia" checked> Lydia</label>
+        <label class="customize-option"><input type="radio" name="bean" value="Boss"> Boss</label>
+      </fieldset>
+      <fieldset><legend>Extra espresso</legend>
+        <label class="customize-option"><input type="checkbox" id="extraEspresso"> Add an espresso shot <span>+RM 2.00</span></label>
+      </fieldset>
+      <fieldset><legend>Milk choice</legend>
+        <label class="customize-option"><input type="radio" name="milk" value="Dairy" data-charge="0" checked> Dairy <span>Included</span></label>
+        <label class="customize-option"><input type="radio" name="milk" value="Soy" data-charge="2"> Soy <span>+RM 2.00</span></label>
+        <label class="customize-option"><input type="radio" name="milk" value="Almond" data-charge="3"> Almond <span>+RM 3.00</span></label>
+        <label class="customize-option"><input type="radio" name="milk" value="OATSIDE" data-charge="3"> OATSIDE <span>+RM 3.00</span></label>
+      </fieldset>
+      <fieldset><legend>Ice level</legend>
+        <label class="customize-option"><input type="radio" name="ice" value="Normal" checked> Normal ice</label>
+        <label class="customize-option"><input type="radio" name="ice" value="Less"> Less ice</label>
+      </fieldset>
+      <div class="customize-total"><span>Price per drink</span><strong id="customizePrice">RM 0.00</strong></div>
+      <button type="submit" class="customize-add">Add customized drink to cart</button>
+    </form>
+  </section>
+</div>
 <script>window.IS_LOGGED_IN = <?= $isLoggedIn ? 'true' : 'false' ?>;</script>
 <script src="cart.js"></script>
 </body>
