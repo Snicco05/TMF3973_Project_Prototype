@@ -54,9 +54,10 @@ function start_secure_session(): void
         return;
     }
 
-    // Keep session alive for 30 minutes (1800 seconds)
+    // 30 minutes (1800 seconds) of inactivity
     $lifetime = 1800;
     ini_set('session.gc_maxlifetime', (string) $lifetime);
+    ini_set('session.lazy_write', '0');
 
     global $pdo;
     if ($pdo instanceof PDO) {
@@ -80,6 +81,17 @@ function start_secure_session(): void
         'samesite' => 'Lax',
     ]);
     session_start();
+
+    // Force DB timestamp refresh & extend cookie expiry on every request (sliding window)
+    $_SESSION['last_activity'] = time();
+    setcookie(session_name(), session_id(), [
+        'expires' => time() + $lifetime,
+        'path' => '/',
+        'domain' => '',
+        'secure' => false,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
 }
 
 function get_csrf_token(): string
