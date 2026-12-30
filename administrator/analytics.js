@@ -101,7 +101,7 @@ function fillProductRow(row, p) {
         actions
     );
 }
-
+//when editing price immediately update the row's data-price and visible cell
 if (productForm && productTableBody) {
     productForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -115,10 +115,12 @@ if (productForm && productTableBody) {
                 fillProductRow(editingRow, r.product);
                 editingRow = null;
                 saveProdBtn.textContent = "+ Add Product";
+                alert(`Updated "${r.product.name}" to ${money(r.product.price)}. Customers will see this live price immediately.`);
             } else {
                 const r = await api("product_add", fd);
                 const row = productTableBody.insertRow();
                 fillProductRow(row, r.product);
+                alert(`Added "${r.product.name}" (${money(r.product.price)}).`);
             }
             productForm.reset();
         } catch (err) {
@@ -139,6 +141,11 @@ if (productForm && productTableBody) {
                 const fd = new FormData();
                 fd.set("product_id", row.dataset.id);
                 await api("product_delete", fd);
+                if (editingRow === row) {
+                    editingRow = null;
+                    productForm.reset();
+                    saveProdBtn.textContent = "+ Add Product";
+                }
                 row.remove();
             } catch (err) {
                 alert(err.message);
@@ -150,7 +157,7 @@ if (productForm && productTableBody) {
             document.getElementById("prodDesc").value = row.dataset.desc || row.cells[3].textContent.trim();
             document.getElementById("prodPrice").value = row.dataset.price;
             saveProdBtn.textContent = "Update Product";
-            document.getElementById("prodName").focus();
+            document.getElementById("prodPrice").focus();
         }
     });
 }

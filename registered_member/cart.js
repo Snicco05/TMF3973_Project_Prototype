@@ -97,7 +97,42 @@ if (cartItemsContainer) {
         });
         itemCount.textContent = totalItems + (totalItems === 1 ? " item" : " items"); subtotalDisplay.textContent = money(subtotal); grandTotalDisplay.textContent = money(subtotal);
     }
-    function changeQuantity(index, amount) { cart[index].quantity += amount; if (cart[index].quantity <= 0) cart.splice(index,1); saveCart(); renderCart(); }
-    checkoutButton.addEventListener("click", () => { if (!cart.length) return; window.location.href = window.IS_LOGGED_IN ? "checkout/checkout.php" : "../public_user/register/register.php"; });
+
+    // Sync cart prices with the latest MySQL catalog prices (from Admin updates)
+    async function syncLivePrices() {
+        if (cart.length === 0) return;
+        try {
+            const res = await fetch("../backend/get_prices.php");
+            const data = await res.json();
+            if (!data.ok || !data.prices) return;
+
+            let changed = false;
+            cart.forEach(item => {
+                const livePrice = data.prices[item.id];
+                if (livePrice !== undefined && Number(item.price) !== Number(livePrice)) {
+                    item.price = Number(livePrice);
+                    changed = true;
+                }
+            });
+
+            if (changed) {
+                saveCart();
+                renderCart();
+            }
+        } catch (err) {
+            console.warn("Could not sync live prices:", err);
+        }
+    }
+
+    checkoutButton.addEventListener("click", () => {
+        if (cart.length === 0) return;
+        if (window.IS_LOGGED_IN) {
+            window.location.href = "checkout/checkout.php";
+        } else {
+            window.location.href = "../public_user/register/register.php";
+        }
+    });
+
     renderCart();
+    syncLivePrices();
 }
