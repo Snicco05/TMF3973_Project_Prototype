@@ -27,93 +27,26 @@ function get_catalog(PDO $pdo): array
 
 function price_cart(PDO $pdo, array $raw): array
 {
-    $catalog = get_catalog($pdo);
-    $merged = [];
-
+    $catalog = get_catalog($pdo); $merged = [];
     foreach ($raw as $row) {
-        $id = (int) ($row['id'] ?? 0);
-        $qty = (int) ($row['quantity'] ?? 0);
-
-        if (!isset($catalog[$id]) || $qty < 1) {
-            continue;
-        }
-
-        // Validate customization options on the server.
-        $size = strtolower(trim((string) ($row['size'] ?? 'regular')));
-
-        if (!in_array($size, ['regular', 'large'], true)) {
-            continue;
-        }
-
-        // Accept either extra_espresso or add_ons.
-        $addons = $row['add_ons'] ?? [];
-
-        if (!is_array($addons)) {
-            $addons = [];
-        }
-
-        $extraEspresso = filter_var(
-            $row['extra_espresso'] ?? false,
-            FILTER_VALIDATE_BOOLEAN
-        );
-
-        if (in_array('extra_espresso', $addons, true)) {
-            $extraEspresso = true;
-        }
-
-        $basePrice = (float) $catalog[$id]['price'];
-
-        $sizeCharge = $size === 'large' ? 2.00 : 0.00;
-        $espressoCharge = $extraEspresso ? 2.00 : 0.00;
-
-        $unitPrice = round(
-            $basePrice + $sizeCharge + $espressoCharge,
-            2
-        );
-
-        $notes = 'Size: ' . ucfirst($size);
-
-        if ($extraEspresso) {
-            $notes .= ', Extra espresso';
-        }
-
-        // Different customizations must remain separate cart lines.
-        $key = $id . '_' . $size . '_' . (int) $extraEspresso;
-
-        if (!isset($merged[$key])) {
-            $merged[$key] = [
-                'id' => $id,
-                'name' => $catalog[$id]['name'],
-                'size' => $size,
-                'extra_espresso' => $extraEspresso,
-                'customization_notes' => $notes,
-                'price' => $unitPrice,
-                'quantity' => 0
-            ];
-        }
-
-        $merged[$key]['quantity'] = min(
-            20,
-            $merged[$key]['quantity'] + $qty
-        );
+        $id = (int) ($row['id'] ?? 0); $qty = (int) ($row['quantity'] ?? 0);
+        if (!isset($catalog[$id]) || $qty < 1) continue;
+        $bean = trim((string)($row['bean'] ?? 'Lydia'));
+        $milk = trim((string)($row['milk'] ?? 'Dairy'));
+        $ice = trim((string)($row['ice'] ?? 'Normal'));
+        if (!in_array($bean, ['Lydia','Boss'], true) || !in_array($milk, ['Dairy','Soy','Almond','OATSIDE'], true) || !in_array($ice, ['Normal','Less'], true)) continue;
+        $extraEspresso = filter_var($row['extra_espresso'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $milkCharges = ['Dairy'=>0.00, 'Soy'=>2.00, 'Almond'=>3.00, 'OATSIDE'=>3.00];
+        $basePrice = (float)$catalog[$id]['price'];
+        $unitPrice = round($basePrice + ($extraEspresso ? 2.00 : 0.00) + $milkCharges[$milk], 2);
+        $notes = "Bean: {$bean}, Espresso: " . ($extraEspresso ? 'Extra shot' : 'Regular') . ", Milk: {$milk}, Ice: " . ($ice === 'Less' ? 'Less ice' : 'Normal ice');
+        $key = implode('_', [$id, $bean, (int)$extraEspresso, $milk, $ice]);
+        if (!isset($merged[$key])) $merged[$key] = ['id'=>$id,'name'=>$catalog[$id]['name'],'bean'=>$bean,'extra_espresso'=>$extraEspresso,'milk'=>$milk,'ice'=>$ice,'customization_notes'=>$notes,'price'=>$unitPrice,'quantity'=>0];
+        $merged[$key]['quantity'] = min(20, $merged[$key]['quantity'] + $qty);
     }
-
-    $lines = [];
-    $subtotal = 0.00;
-
-    foreach ($merged as $item) {
-        $lineTotal = round(
-            $item['price'] * $item['quantity'],
-            2
-        );
-
-        $subtotal += $lineTotal;
-
-        $item['line_total'] = $lineTotal;
-        $lines[] = $item;
-    }
-
-    return [$lines, round($subtotal, 2)];
+    $lines=[]; $subtotal=0.00;
+    foreach ($merged as $item) { $lineTotal=round($item['price']*$item['quantity'],2); $subtotal += $lineTotal; $item['line_total']=$lineTotal; $lines[]=$item; }
+    return [$lines, round($subtotal,2)];
 }
 
 function order_totals(float $subtotal, string $method): array
@@ -235,6 +168,19 @@ if ($errors) {
     $_SESSION['checkout_old'] = $old;
     header('Location: checkout.php');
     exit;
+}
+
+// If a price changed after the page loaded, reload checkout with the new price
+$catalog = get_catalog($pdo);
+foreach ($rawCart as $row) {
+    $id = (int) ($row['id'] ?? 0);
+    if (isset($catalog[$id]) && abs($catalog[$id]['price'] - (float) ($row['base_price'] ?? 0)) > 0.001) {
+        $old = $_POST;
+        unset($old['card_number'], $old['card_cvv'], $old['card_expiry'], $old['csrf']);
+        $_SESSION['checkout_old'] = $old;
+        header('Location: checkout.php');
+        exit;
+    }
 }
 
 $totals = order_totals($subtotal, $method);

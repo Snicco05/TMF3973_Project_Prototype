@@ -280,7 +280,8 @@ $memberEmail = $_SESSION['email'] ?? '';
     </form>
 </div>
 <script>
-window.CHECKOUT_CONFIG = { deliveryFee: <?= DELIVERY_FEE ?>, taxRate: <?= SST_RATE ?> };
+window.CHECKOUT_CONFIG = { deliveryFee: <?= DELIVERY_FEE ?>, taxRate: <?= SST_RATE ?>,
+    prices: <?= json_encode(array_map(fn($p) => $p['price'], get_catalog($pdo)), JSON_FORCE_OBJECT) ?> };
 </script>
 <script src="checkout.js"></script>
 <?php endif; ?>

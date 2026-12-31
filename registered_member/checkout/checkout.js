@@ -17,6 +17,16 @@ if (!Array.isArray(cart) || cart.length === 0) {
     window.location.href = "../cart.php";
 }
 
+// Use the latest database prices every time the page loads
+cart.forEach(item => {
+    const latest = cfg.prices[item.id];
+    if (latest !== undefined) {
+        item.basePrice = latest;
+        item.price = latest;
+    }
+});
+localStorage.setItem("zusCart", JSON.stringify(cart));
+
 const rm = value => "RM " + Number(value).toFixed(2);
 
 const selected = name =>
@@ -24,21 +34,11 @@ const selected = name =>
 
 function getUnitPrice(item) {
     const basePrice = Number(item.basePrice ?? item.price) || 0;
-    const sizeCharge = item.size === "large" ? 2.00 : 0.00;
-    const espressoCharge = item.extra_espresso ? 2.00 : 0.00;
-
-    return Math.round(
-        (basePrice + sizeCharge + espressoCharge) * 100
-    ) / 100;
+    const milkCharge = ({Dairy:0, Soy:2, Almond:3, OATSIDE:3}[item.milk || "Dairy"] ?? 0);
+    return Math.round((basePrice + milkCharge + (item.extra_espresso ? 2 : 0)) * 100) / 100;
 }
-
 function getCustomization(item) {
-    const size = item.size === "large" ? "Large" : "Regular";
-    const espresso = item.extra_espresso
-        ? "Extra espresso (+RM 2.00)"
-        : "No extra espresso";
-
-    return `Size: ${size} | ${espresso}`;
+    return `Bean: ${item.bean || "Lydia"} | ${item.extra_espresso ? "Extra espresso" : "Regular espresso"} | Milk: ${item.milk || "Dairy"} | Ice: ${item.ice || "Normal"}`;
 }
 
 function renderSummary() {
@@ -163,8 +163,11 @@ form.addEventListener("submit", event => {
     cartField.value = JSON.stringify(
         cart.map(item => ({
             id: Number(item.id),
+            base_price: Number(item.basePrice),
             quantity: Number(item.quantity),
-            size: item.size === "large" ? "large" : "regular",
+            bean: item.bean || "Lydia",
+            milk: item.milk || "Dairy",
+            ice: item.ice || "Normal",
             extra_espresso: Boolean(item.extra_espresso)
         }))
     );
