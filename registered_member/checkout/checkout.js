@@ -17,6 +17,16 @@ if (!Array.isArray(cart) || cart.length === 0) {
     window.location.href = "../cart.php";
 }
 
+// Use the latest database prices every time the page loads
+cart.forEach(item => {
+    const latest = cfg.prices[item.id];
+    if (latest !== undefined) {
+        item.basePrice = latest;
+        item.price = latest;
+    }
+});
+localStorage.setItem("zusCart", JSON.stringify(cart));
+
 const rm = value => "RM " + Number(value).toFixed(2);
 
 const selected = name =>
@@ -153,6 +163,7 @@ form.addEventListener("submit", event => {
     cartField.value = JSON.stringify(
         cart.map(item => ({
             id: Number(item.id),
+            base_price: Number(item.basePrice),
             quantity: Number(item.quantity),
             bean: item.bean || "Lydia",
             milk: item.milk || "Dairy",

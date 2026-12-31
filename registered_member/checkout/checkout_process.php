@@ -170,6 +170,19 @@ if ($errors) {
     exit;
 }
 
+// If a price changed after the page loaded, reload checkout with the new price
+$catalog = get_catalog($pdo);
+foreach ($rawCart as $row) {
+    $id = (int) ($row['id'] ?? 0);
+    if (isset($catalog[$id]) && abs($catalog[$id]['price'] - (float) ($row['base_price'] ?? 0)) > 0.001) {
+        $old = $_POST;
+        unset($old['card_number'], $old['card_cvv'], $old['card_expiry'], $old['csrf']);
+        $_SESSION['checkout_old'] = $old;
+        header('Location: checkout.php');
+        exit;
+    }
+}
+
 $totals = order_totals($subtotal, $method);
 $orderCode = 'ZUS' . date('ymd') . strtoupper(bin2hex(random_bytes(3)));
 $userId = (int) $_SESSION['user_id'];
