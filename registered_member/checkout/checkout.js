@@ -35,11 +35,14 @@ const selected = name =>
 
 function getUnitPrice(item) {
     const basePrice = Number(item.basePrice ?? item.price) || 0;
-    const milkCharge = ({Dairy:0, Soy:2, Almond:3, OATSIDE:3}[item.milk || "Dairy"] ?? 0);
-    return Math.round((basePrice + milkCharge + (item.extra_espresso ? 2 : 0)) * 100) / 100;
+    const sizeCharge = { Regular: 0, Large: 2 }[item.size || "Regular"] ?? 0;
+    const milkCharge = { Dairy: 0, Soy: 2, Almond: 3, OATSIDE: 3 }[item.milk || "Dairy"] ?? 0;
+    const extraShot = item.extra_espresso ? 2 : 0;
+    return Math.round((basePrice + sizeCharge + milkCharge + extraShot) * 100) / 100;
 }
+
 function getCustomization(item) {
-    return `Bean: ${item.bean || "Lydia"} | ${item.extra_espresso ? "Extra espresso" : "Regular espresso"} | Milk: ${item.milk || "Dairy"} | Ice: ${item.ice || "Normal"}`;
+    return `Size: ${item.size || "Regular"} | Bean: ${item.bean || "Lydia"} | ${item.extra_espresso ? "Extra espresso" : "Regular espresso"} | Milk: ${item.milk || "Dairy"} | Ice: ${item.ice || "Normal"}`;
 }
 
 function renderSummary() {
@@ -62,17 +65,22 @@ function renderSummary() {
         img.alt = item.name;
 
         const details = document.createElement("div");
+        details.className = "sum-item-details";
 
         const label = document.createElement("strong");
+        label.className = "sum-item-name";
         label.textContent = `${quantity} × ${item.name}`;
 
         const customization = document.createElement("small");
+        customization.className = "sum-customization";
         customization.textContent = getCustomization(item);
 
         const unit = document.createElement("small");
+        unit.className = "sum-unit-price";
         unit.textContent = `${rm(unitPrice)} each`;
 
         const price = document.createElement("strong");
+        price.className = "sum-line-total";
         price.textContent = rm(lineTotal);
 
         details.append(label, customization, unit);
@@ -99,7 +107,6 @@ function updateVisibility() {
     addressCard.hidden = !isDelivery;
 
     const cashRadio = form.querySelector('input[value="cash"]');
-
     cashRadio.disabled = isDelivery;
 
     document.getElementById("cashChoice")
@@ -113,14 +120,9 @@ function updateVisibility() {
 
     const payment = selected("payment");
 
-    document.getElementById("cardFields").hidden =
-        payment !== "card";
-
-    document.getElementById("fpxFields").hidden =
-        payment !== "fpx";
-
-    document.getElementById("walletFields").hidden =
-        payment !== "ewallet";
+    document.getElementById("cardFields").hidden = payment !== "card";
+    document.getElementById("fpxFields").hidden = payment !== "fpx";
+    document.getElementById("walletFields").hidden = payment !== "ewallet";
 
     renderSummary();
 }
@@ -166,6 +168,7 @@ form.addEventListener("submit", event => {
             id: Number(item.id),
             base_price: Number(item.basePrice),
             quantity: Number(item.quantity),
+            size: item.size || "Regular",
             bean: item.bean || "Lydia",
             milk: item.milk || "Dairy",
             ice: item.ice || "Normal",
@@ -174,7 +177,6 @@ form.addEventListener("submit", event => {
     );
 
     const button = document.getElementById("placeOrder");
-
     button.disabled = true;
     button.textContent = "Placing order...";
 });

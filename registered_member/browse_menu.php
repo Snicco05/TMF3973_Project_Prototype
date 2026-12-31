@@ -113,6 +113,10 @@ $categories = ['All', 'Coffee', 'Matcha', 'Coconut', 'Pistachio', 'Mango', 'Tea'
     <h2 id="customizeTitle">Customize your drink</h2>
     <p class="customize-product-name" id="customizeProductName"></p>
     <form id="customizeForm">
+      <fieldset><legend>Cup size</legend>
+        <label class="customize-option"><input type="radio" name="size" value="Regular" data-charge="0" checked> Regular <span>Included</span></label>
+        <label class="customize-option"><input type="radio" name="size" value="Large" data-charge="2"> Large <span>+RM 2.00</span></label>
+      </fieldset>
       <fieldset><legend>Choose your bean</legend>
         <label class="customize-option"><input type="radio" name="bean" value="Lydia" checked> Lydia</label>
         <label class="customize-option"><input type="radio" name="bean" value="Boss"> Boss</label>

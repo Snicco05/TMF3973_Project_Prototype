@@ -8,10 +8,11 @@ function syncCartBadges() {
 }
 function money(value) { return "RM " + Number(value).toFixed(2); }
 function customizationPrice(item) {
-    return (item.extra_espresso ? 2 : 0) + ({Dairy:0, Soy:2, Almond:3, OATSIDE:3}[item.milk] ?? 0);
+    const sizeCharge = { Regular: 0, Large: 2 }[item.size] ?? 0;
+    return sizeCharge + (item.extra_espresso ? 2 : 0) + ({ Dairy: 0, Soy: 2, Almond: 3, OATSIDE: 3 }[item.milk] ?? 0);
 }
 function unitPrice(item) { return Number(item.basePrice ?? item.price) + customizationPrice(item); }
-function customizationKey(item) { return [item.id, item.bean, !!item.extra_espresso, item.milk, item.ice].join("|"); }
+function customizationKey(item) { return [item.id, item.size || "Regular", item.bean, !!item.extra_espresso, item.milk, item.ice].join("|"); }
 syncCartBadges();
 
 // Browse menu: open a customization dialog before adding a drink.
@@ -41,14 +42,16 @@ if (productGrid) {
 
     function updatePrice() {
         if (!selectedProduct) return;
+        const size = form.querySelector('input[name="size"]:checked').value;
+        const sizeCharge = ({ Regular: 0, Large: 2 })[size];
         const milk = form.querySelector('input[name="milk"]:checked').value;
-        const milkCharge = ({Dairy:0, Soy:2, Almond:3, OATSIDE:3})[milk];
+        const milkCharge = ({ Dairy: 0, Soy: 2, Almond: 3, OATSIDE: 3 })[milk];
         const extra = document.getElementById("extraEspresso").checked ? 2 : 0;
-        document.getElementById("customizePrice").textContent = money(selectedProduct.price + milkCharge + extra);
+        document.getElementById("customizePrice").textContent = money(selectedProduct.price + sizeCharge + milkCharge + extra);
     }
     document.addEventListener("click", event => {
         const button = event.target.closest(".add-to-cart"); if (!button) return;
-        selectedProduct = { id:Number(button.dataset.id), name:button.dataset.name, price:Number(button.dataset.price), image:button.dataset.image };
+        selectedProduct = { id: Number(button.dataset.id), name: button.dataset.name, price: Number(button.dataset.price), image: button.dataset.image };
         document.getElementById("customizeProductName").textContent = selectedProduct.name + " · " + money(selectedProduct.price);
         form.reset(); updatePrice(); modal.hidden = false; document.body.classList.add("modal-open");
     });
@@ -57,10 +60,16 @@ if (productGrid) {
     modal.addEventListener("click", event => { if (event.target === modal) { modal.hidden = true; document.body.classList.remove("modal-open"); } });
     form.addEventListener("submit", event => {
         event.preventDefault(); if (!selectedProduct) return;
-        const item = { ...selectedProduct, basePrice:selectedProduct.price, bean:form.querySelector('input[name="bean"]:checked').value,
-            extra_espresso:document.getElementById("extraEspresso").checked,
-            milk:form.querySelector('input[name="milk"]:checked').value,
-            ice:form.querySelector('input[name="ice"]:checked').value, quantity:1 };
+        const item = {
+            ...selectedProduct,
+            basePrice: selectedProduct.price,
+            size: form.querySelector('input[name="size"]:checked').value,
+            bean: form.querySelector('input[name="bean"]:checked').value,
+            extra_espresso: document.getElementById("extraEspresso").checked,
+            milk: form.querySelector('input[name="milk"]:checked').value,
+            ice: form.querySelector('input[name="ice"]:checked').value,
+            quantity: 1
+        };
         const cart = readCart(); const key = customizationKey(item); const existing = cart.find(row => customizationKey(row) === key);
         if (existing) existing.quantity += 1; else cart.push(item);
         localStorage.setItem("zusCart", JSON.stringify(cart)); syncCartBadges();
@@ -92,15 +101,15 @@ if (cartItemsContainer) {
             const info = document.createElement("div"); info.className = "cart-item-info";
             const name = document.createElement("h3"); name.textContent = item.name;
             const options = document.createElement("p"); options.className = "cart-customizations";
-            options.textContent = `Bean: ${item.bean || "Lydia"} · Espresso: ${item.extra_espresso ? "Extra shot" : "Regular"} · Milk: ${item.milk || "Dairy"} · Ice: ${item.ice || "Normal"}`;
+            options.textContent = `Size: ${item.size || "Regular"} · Bean: ${item.bean || "Lydia"} · Espresso: ${item.extra_espresso ? "Extra shot" : "Regular"} · Milk: ${item.milk || "Dairy"} · Ice: ${item.ice || "Normal"}`;
             const unit = document.createElement("p"); unit.textContent = money(price) + " each";
             const total = document.createElement("div"); total.className = "cart-item-price"; total.textContent = money(lineTotal);
             const controls = document.createElement("div"); controls.className = "quantity-controls";
-            const minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.addEventListener("click", () => changeQuantity(index,-1));
+            const minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.addEventListener("click", () => changeQuantity(index, -1));
             const qty = document.createElement("span"); qty.textContent = item.quantity;
-            const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+"; plus.addEventListener("click", () => changeQuantity(index,1));
-            const remove = document.createElement("button"); remove.type = "button"; remove.className = "remove-button"; remove.textContent = "Remove"; remove.addEventListener("click", () => { cart.splice(index,1); saveCart(); renderCart(); });
-            controls.append(minus,qty,plus); info.append(name,options,unit,total,controls,remove); article.append(image,info); cartItemsContainer.append(article);
+            const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+"; plus.addEventListener("click", () => changeQuantity(index, 1));
+            const remove = document.createElement("button"); remove.type = "button"; remove.className = "remove-button"; remove.textContent = "Remove"; remove.addEventListener("click", () => { cart.splice(index, 1); saveCart(); renderCart(); });
+            controls.append(minus, qty, plus); info.append(name, options, unit, total, controls, remove); article.append(image, info); cartItemsContainer.append(article);
         });
         itemCount.textContent = totalItems + (totalItems === 1 ? " item" : " items"); subtotalDisplay.textContent = money(subtotal); grandTotalDisplay.textContent = money(subtotal);
     }
