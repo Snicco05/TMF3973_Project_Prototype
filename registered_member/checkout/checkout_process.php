@@ -33,14 +33,18 @@ function price_cart(PDO $pdo, array $raw): array
         if (!isset($catalog[$id]) || $qty < 1) continue;
         $bean = trim((string)($row['bean'] ?? 'Lydia'));
         $milk = trim((string)($row['milk'] ?? 'Dairy'));
-        $ice = trim((string)($row['ice'] ?? 'Normal'));
+        $ice = trim((string)($row['ice'] ?? 'Normal')); $size = ($row['size'] ?? '') === 'Large' ? 'Large' : 'Regular';
         if (!in_array($bean, ['Lydia','Boss'], true) || !in_array($milk, ['Dairy','Soy','Almond','OATSIDE'], true) || !in_array($ice, ['Normal','Less'], true)) continue;
         $extraEspresso = filter_var($row['extra_espresso'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $milkCharges = ['Dairy'=>0.00, 'Soy'=>2.00, 'Almond'=>3.00, 'OATSIDE'=>3.00];
         $basePrice = (float)$catalog[$id]['price'];
-        $unitPrice = round($basePrice + ($extraEspresso ? 2.00 : 0.00) + $milkCharges[$milk], 2);
-        $notes = "Bean: {$bean}, Espresso: " . ($extraEspresso ? 'Extra shot' : 'Regular') . ", Milk: {$milk}, Ice: " . ($ice === 'Less' ? 'Less ice' : 'Normal ice');
-        $key = implode('_', [$id, $bean, (int)$extraEspresso, $milk, $ice]);
+        $unitPrice = round($basePrice + ($extraEspresso ? 2.00 : 0.00) + $milkCharges[$milk] + ($size === 'Large' ? 2.00 : 0.00), 2);
+        $notes = "Bean: {$bean}, Espresso: " . ($extraEspresso ? 'Extra shot' : 'Regular') . ", Milk: {$milk}, Ice: " . ($ice === 'Less' ? 'Less ice' : 'Normal ice') . ", Size: {$size}";
+        // No coffee options for these drinks
+        if (in_array($pdo->query("SELECT category FROM products WHERE id = $id")->fetchColumn(), ['Matcha', 'Chocolate', 'Tea'], true)) {
+            $notes = str_replace(["Bean: {$bean}, ", "Espresso: Regular, "], '', $notes);
+        }
+        $key = implode('_', [$id, $bean, (int)$extraEspresso, $milk, $ice, $size]);
         if (!isset($merged[$key])) $merged[$key] = ['id'=>$id,'name'=>$catalog[$id]['name'],'bean'=>$bean,'extra_espresso'=>$extraEspresso,'milk'=>$milk,'ice'=>$ice,'customization_notes'=>$notes,'price'=>$unitPrice,'quantity'=>0];
         $merged[$key]['quantity'] = min(20, $merged[$key]['quantity'] + $qty);
     }
