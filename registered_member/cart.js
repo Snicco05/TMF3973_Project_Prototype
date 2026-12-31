@@ -75,6 +75,13 @@ if (cartItemsContainer) {
     const subtotalDisplay = document.getElementById("subtotal"), grandTotalDisplay = document.getElementById("grandTotal");
     const checkoutButton = document.getElementById("checkoutButton"); let cart = readCart();
     function saveCart() { localStorage.setItem("zusCart", JSON.stringify(cart)); syncCartBadges(); }
+    function changeQuantity(index, delta) {
+        if (!cart[index]) return;
+        cart[index].quantity += delta;
+        if (cart[index].quantity <= 0) cart.splice(index, 1);
+        saveCart();
+        renderCart();
+    }
     function renderCart() {
         cartItemsContainer.innerHTML = ""; emptyCart.hidden = cart.length !== 0; checkoutButton.disabled = cart.length === 0;
         let subtotal = 0, totalItems = 0;
@@ -102,16 +109,20 @@ if (cartItemsContainer) {
     async function syncLivePrices() {
         if (cart.length === 0) return;
         try {
-            const res = await fetch("../backend/get_prices.php");
+            const res = await fetch("../backend/get_prices.php", { cache: "no-store" });
             const data = await res.json();
             if (!data.ok || !data.prices) return;
 
             let changed = false;
             cart.forEach(item => {
                 const livePrice = data.prices[item.id];
-                if (livePrice !== undefined && Number(item.price) !== Number(livePrice)) {
-                    item.price = Number(livePrice);
-                    changed = true;
+                if (livePrice !== undefined) {
+                    const nextPrice = Number(livePrice);
+                    if (Number(item.basePrice) !== nextPrice || Number(item.price) !== nextPrice) {
+                        item.basePrice = nextPrice;
+                        item.price = nextPrice;
+                        changed = true;
+                    }
                 }
             });
 

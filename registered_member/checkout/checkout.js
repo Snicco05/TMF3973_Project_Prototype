@@ -1,5 +1,4 @@
-
-const cfg = window.CHECKOUT_CONFIG;
+const cfg = window.CHECKOUT_CONFIG || {};
 const form = document.getElementById("checkoutForm");
 const cartField = document.getElementById("cartField");
 const summaryItems = document.getElementById("summaryItems");
@@ -17,15 +16,17 @@ if (!Array.isArray(cart) || cart.length === 0) {
     window.location.href = "../cart.php";
 }
 
-// Use the latest database prices every time the page loads
-cart.forEach(item => {
-    const latest = cfg.prices[item.id];
-    if (latest !== undefined) {
-        item.basePrice = latest;
-        item.price = latest;
-    }
-});
-localStorage.setItem("zusCart", JSON.stringify(cart));
+// Use the latest database prices if provided by CHECKOUT_CONFIG
+if (cfg.prices && typeof cfg.prices === "object") {
+    cart.forEach(item => {
+        const latest = cfg.prices[item.id];
+        if (latest !== undefined) {
+            item.basePrice = latest;
+            item.price = latest;
+        }
+    });
+    localStorage.setItem("zusCart", JSON.stringify(cart));
+}
 
 const rm = value => "RM " + Number(value).toFixed(2);
 
@@ -81,9 +82,9 @@ function renderSummary() {
     });
 
     const delivery =
-        selected("method") === "delivery" ? Number(cfg.deliveryFee) : 0;
+        selected("method") === "delivery" ? Number(cfg.deliveryFee ?? 0) : 0;
 
-    const tax = Math.round(subtotal * Number(cfg.taxRate) * 100) / 100;
+    const tax = Math.round(subtotal * Number(cfg.taxRate ?? 0) * 100) / 100;
 
     document.getElementById("sSubtotal").textContent = rm(subtotal);
     document.getElementById("sDelivery").textContent = rm(delivery);
