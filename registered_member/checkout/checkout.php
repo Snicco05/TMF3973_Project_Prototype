@@ -280,8 +280,20 @@ $memberEmail = $_SESSION['email'] ?? '';
     </form>
 </div>
 <script>
-window.CHECKOUT_CONFIG = { deliveryFee: <?= DELIVERY_FEE ?>, taxRate: <?= SST_RATE ?>,
-    prices: <?= json_encode(array_map(fn($p) => $p['price'], get_catalog($pdo)), JSON_FORCE_OBJECT) ?> };
+window.CHECKOUT_CONFIG = { deliveryFee: <?= DELIVERY_FEE ?>, taxRate: <?= SST_RATE ?> };
+</script>
+<script>
+// Live price: apply the latest database prices before checkout.js reads the cart
+(function () {
+    const prices = <?= json_encode(array_map(fn($p) => $p['price'], get_catalog($pdo)), JSON_FORCE_OBJECT) ?>;
+    try {
+        const cart = JSON.parse(localStorage.getItem("zusCart")) || [];
+        cart.forEach(item => {
+            if (prices[item.id] !== undefined) item.basePrice = item.price = prices[item.id];
+        });
+        localStorage.setItem("zusCart", JSON.stringify(cart));
+    } catch (e) {}
+})();
 </script>
 <script src="checkout.js"></script>
 <?php endif; ?>
